@@ -1,15 +1,15 @@
 # RFC-010: Voting per season
 
-- **Status:** Draft, for review
+- **Status:** Draft, for review. §9 answered 2026-12-01.
 - **Author:** opan
 - **Created:** 2026-12-01
 - **Scope:** every tally, both login modes
 - **Related:** RFC-002 (player links: who can vote), RFC-003 (seasons belong to a leaderboard),
   RFC-005 (RFC-007 to RFC-009 are the tournament steps, so this is RFC-010). Deck card 368.
 
-## Complexity score: **4 / 10**
+## Complexity score: **5 / 10**
 
-Three small tables and two pages. A vote is one row per poll and player, so "one vote each" and
+Four small tables, two pages and a winner poster. A vote is one row per poll and player, so "one vote each" and
 "voting again replaces it" come from a primary key. The work is in who may see what: the results
 and the individual votes each have their own setting.
 
@@ -28,7 +28,9 @@ vote can't be tied to a player, and the result is lost in the chat.
 - A vote is tied to the player, through their **linked account** (RFC-002).
 - The admin decides whether **results** show while voting is open, and whether **who voted for
   whom** is shown to everyone.
-- After a poll closes, the winner shows on the season page.
+- A poll can close **by itself at a set time**, or the admin closes it by hand.
+- After a poll closes, the winner shows on the season page and on a **winner poster** the
+  admin can download and share.
 
 **Non-goals**
 
@@ -36,7 +38,8 @@ vote can't be tied to a player, and the result is lost in the chat.
 - Ranked or multiple-choice voting. One poll is one pick.
 - Polls outside a season (club-wide questions, picking a play day). Possible later on the same
   tables.
-- Putting the winner on the poster. Later, if the club asks (§9).
+- Nominating players who didn't play in the season (§3, decision 6).
+- Putting the winner on the leaderboard poster. The winner gets its own poster (§4.6).
 
 ## 3. Decided (opan, 2026-12-01)
 
@@ -47,6 +50,16 @@ vote can't be tied to a player, and the result is lost in the chat.
    who can see the season also sees who voted for whom.
 4. **Results:** hidden until the poll closes, by default. An admin can choose to show them from
    the start, so everyone watches the count as votes come in.
+
+Answers to §9, also 2026-12-01:
+
+5. **Voters:** every active player with a linked account, not only the season's players. An
+   admin can block particular players from voting in a poll when there's a reason to.
+6. **Nominees:** only players who played in the season. Nominating someone who didn't play
+   makes no sense, so the admin can untick nominees but not add others.
+7. **Poster:** the winner of a poll gets its own poster, separate from the leaderboard poster.
+8. **Closing:** the admin can set a closing time. Without one, the admin closes the poll by
+   hand.
 
 ### 3.1 What "linked account only" means
 
@@ -65,8 +78,12 @@ vote can't be tied to a player, and the result is lost in the chat.
 2. Fill in:
    - **Judul**, e.g. "Pemain terbaik musim ini". Required, up to 80 characters.
    - **Keterangan**, optional, e.g. "Pilih yang paling rajin datang dan main bagus".
-   - **Nominasi:** ticked by default for every player who played in the season (§4.4). The
-     admin can untick some or tick other active players.
+   - **Nominasi:** every player who played in the season (§4.4), all ticked. The admin can
+     untick some. Players who didn't play aren't on the list.
+   - **Ditutup otomatis:** an optional date and time (WIB). Empty means the admin closes it by
+     hand.
+   - **Tidak boleh memilih** (collapsed, rarely used): players blocked from voting in this
+     poll, picked from the tally's active players.
    - **Hasil:** *Disembunyikan sampai voting ditutup* (default) or *Terlihat sejak awal*.
    - **Pilihan tiap orang:** *Hanya admin* (default) or *Semua yang bisa melihat musim ini*.
 3. Save. The poll is a **draft**: only admins see it, and everything can still be changed.
@@ -92,13 +109,18 @@ What a player sees instead of the buttons:
 |---|---|
 | Not logged in | Log in to vote |
 | Logged in, not linked to a player in this tally | Ask an admin to link your account (RFC-002) |
-| Linked, but not on the voter list (§4.4) | You aren't on this poll's voter list |
+| Linked, but inactive or blocked for this poll (§4.4) | You can't vote in this poll |
 | Poll closed | Voting is closed, with the result |
+
+An open poll with a closing time shows it: "Ditutup Sabtu, 20 Des 21.00 WIB".
 
 ### 4.3 Admin closes the poll
 
-- **Tutup voting** ends it. Nobody can vote or change a vote after that.
-- **Buka lagi** reopens a closed poll, for a mistake or a late voter. Votes are kept.
+- A poll with a closing time closes by itself at that time. **Tutup voting** ends any open poll
+  early. Nobody can vote or change a vote after that.
+- The closing time can be changed or removed while the poll is open.
+- **Buka lagi** reopens a closed poll, for a mistake or a late voter. Votes are kept. If its
+  closing time has passed, the admin sets a new one or leaves it empty.
 - The poll page shows the admins who has voted, how many haven't, and the nominees without a
   linked account.
 - A closed poll shows the result to everyone who can see the season: each nominee with their
@@ -109,11 +131,16 @@ What a player sees instead of the buttons:
 
 - **Played in the season** means the player was at a play day of the season or in one of its
   matches.
-- **Nominees:** the admin's list from §4.1. Changing it after the poll opens is allowed only for
-  nominees with no votes, so no vote ever points at someone removed.
+- **Nominees:** players who played in the season, minus any the admin unticks. Ticking one back
+  is always allowed. Unticking after the poll opens is allowed only for nominees with no votes,
+  so no vote ever points at someone removed.
+- The list is saved with the poll. A player who first plays after that (the season is still
+  running) shows in the edit form unticked, so the admin can add them.
 - **Voters:** every **active player** of the tally with a linked account, not only the season's
-  players. A player who was injured all season can still vote for the best player. (§9 asks
-  whether to limit it to the season's players instead.)
+  players. A player who was injured all season can still vote for the best player.
+- **Blocked voters:** an admin can block particular players from voting in one poll. Blocking
+  a player who already voted removes their vote, and the form says so first. Unblocking lets
+  them vote again.
 
 ### 4.5 Who sees what
 
@@ -124,12 +151,27 @@ What a player sees instead of the buttons:
 | Count while open | Yes | Only if *Terlihat sejak awal* |
 | Who has voted | Yes | No |
 | Who voted for whom | Yes | Only if *Semua yang bisa melihat musim ini* |
+| Blocked voters | Yes | No (a blocked player only sees that they can't vote) |
 | Result after closing | Yes | Yes |
+| Winner poster | Yes | Yes, once closed |
 
 "Can see the season" follows the tally's visibility as today: a public or link-only tally shows
 its seasons to anyone with the link; a private one only to its admins and linked players. So a
 public poll on a public tally shows who voted for whom to anyone with the link. The form says
 that next to the option.
+
+### 4.6 Winner poster
+
+Each closed poll gets **Unduh poster pemenang**, next to the result. It's a separate page from
+the leaderboard poster, built the same way: the tally's branding (titles, badge, footer, logo),
+drawn in the browser and saved as a PNG.
+
+- **On it:** the poll title, the season name, the winner's name large (joint winners side by
+  side), and the runners-up to third place with their vote counts.
+- **Not on it:** who voted for whom, even when the poll is public.
+- **File name:** `<tally>-<poll title>-<season>.png`, e.g.
+  `badminton-sampai-pingsan-pemain-terbaik-musim-1.png`.
+- An open poll has no poster, even with live results, so a winner is never announced early.
 
 ## 5. Model
 
@@ -143,6 +185,7 @@ CREATE TABLE IF NOT EXISTS polls (
     description  text        NOT NULL DEFAULT '' CHECK (char_length(description) <= 500),
     status       text        NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'open', 'closed')),
     live_results boolean     NOT NULL DEFAULT false, -- count visible while open
+    closes_at    timestamptz,                         -- NULL = closed by hand only
     public_votes boolean     NOT NULL DEFAULT false, -- who voted for whom visible to viewers
     created_by   uuid        REFERENCES users(id) ON DELETE SET NULL,
     created_at   timestamptz NOT NULL DEFAULT now(),
@@ -152,6 +195,13 @@ CREATE TABLE IF NOT EXISTS polls (
 CREATE INDEX IF NOT EXISTS polls_period_idx ON polls (period_id, created_at);
 
 CREATE TABLE IF NOT EXISTS poll_nominees (
+    poll_id        uuid NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    PRIMARY KEY (poll_id, participant_id)
+);
+
+-- Players an admin blocked from voting in a poll.
+CREATE TABLE IF NOT EXISTS poll_blocked_voters (
     poll_id        uuid NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
     participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
     PRIMARY KEY (poll_id, participant_id)
@@ -170,6 +220,10 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nominee_id);
 ```
 
+- **Closing time without a job.** A poll is closed when `status = 'closed'` or `closes_at <=
+  now()`, checked on every read and inside the vote's transaction, the way invite expiry works
+  in RFC-002. Nothing has to run at the closing time. When an admin next opens a poll whose
+  time has passed, it's stored as `closed` with `closed_at = closes_at`.
 - **The vote belongs to the player, not the account.** If a player is unlinked and linked to
   another account, their vote stays; `cast_by` records which account sent it.
 - A vote always points at a nominee of the same poll (the composite foreign key). Taking a
@@ -186,17 +240,19 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 | `GET, POST /t/{slug}/periods/{id}/polls/new` | admins | The form in §4.1 |
 | `GET /t/{slug}/polls/{pid}` | who can see the season | The poll: vote, own vote, count or result as §4.5 allows |
 | `POST /t/{slug}/polls/{pid}/vote` | linked voters | Cast or change a vote |
-| `GET, POST /t/{slug}/polls/{pid}/edit` | admins | Edit, open, close, reopen, delete |
+| `GET, POST /t/{slug}/polls/{pid}/edit` | admins | Edit, open, close, reopen, delete, block voters |
+| `GET /t/{slug}/polls/{pid}/poster` | who can see the season, once closed | The winner poster (§4.6) |
 | `GET /` (home) | logged in | **Mabar saya** shows open polls the player hasn't voted in yet |
 
 - Every form uses the existing `form_token` double-submit guard.
-- Admin actions go to the audit log (create, edit, open, close, reopen, delete). Votes don't:
+- Admin actions go to the audit log (create, edit, open, close, reopen, delete, block and
+  unblock a voter). Votes don't:
   the vote table already says who voted, and the admins can see it.
 - The guide (ID and EN) gets a **Voting** section with screenshots, using fictional names.
 
 ## 7. Metrics
 
-- `tally.polls{action=created|opened|closed|deleted}` and `tally.poll_votes{action=cast|changed}`.
+- `tally.polls{action=created|opened|closed|closed_auto|deleted}` and `tally.poll_votes{action=cast|changed}`.
   Counts only, never who voted for whom.
 
 ## 8. Risks
@@ -210,21 +266,22 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 - **Live results nudge votes.** Seeing the count can make people pile on the leader. That's why
   it's off by default.
 - **Changing the nominee list after votes.** Refused for nominees with votes (§5).
+- **Closing time and late votes.** The vote's transaction checks `closes_at` itself, so a vote
+  sent a second after the closing time is refused even if the page was loaded before it.
+- **Blocking someone after they voted** removes their vote. It's in the audit log with the
+  vote it removed, so a mistake can be seen.
 
-## 9. Questions for opan
+## 9. Questions for opan (answered 2026-12-01)
 
-1. **Voters:** every active linked player of the tally (as in §4.4), or only those who played in
-   the season?
-2. **Nominees:** is "played in the season" the right default, with the admin free to change the
-   list?
-3. **Poster:** should a closed poll's winner go on the season poster, or is the season page
-   enough for now?
-4. **Closing:** does an admin always close a poll by hand, or should a poll also have an
-   optional closing date and time?
+1. **Voters:** every active linked player; an admin can block particular players (§3, decision 5).
+2. **Nominees:** only players who played in the season (§3, decision 6).
+3. **Poster:** a separate winner poster (§4.6).
+4. **Closing:** an optional closing time; without one, the admin closes by hand (§3, decision 8).
 
 ## 10. Plan
 
-- [ ] This RFC, with the answers to §9.
-- [ ] PR 1: the tables, creating and editing polls, voting, closing, results, the season card,
-      Mabar saya, metrics, guide, tests.
-- [ ] Later, if asked: winner on the poster, a closing time, polls outside a season.
+- [x] This RFC, with the answers to §9.
+- [ ] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
+      time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests.
+- [ ] PR 2: the winner poster (§4.6), with its guide section.
+- [ ] Later, if asked: polls outside a season.
