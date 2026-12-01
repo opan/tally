@@ -21,30 +21,62 @@
     </fieldset>
     <button type="submit" class="btn primary">{{.T "players.add_submit"}}</button>
   </form>
+  <p class="small importlink"><a href="/t/{{$t.Slug}}/players/import">{{.T "roster.link"}} →</a> <span class="muted">{{.T "roster.link_help"}}</span></p>
 </section>
 
-<section class="card">
+<section class="card" id="daftar">
+  {{$d := .Data}}{{$f := $d.Filter}}{{$qs := $d.QS}}
   <div class="cardhead">
     <h2>{{.T "tab.players"}}</h2>
-    <span class="muted small">{{.T "players.count" .Data.Active (len .Data.Players)}}</span>
+    <span class="muted small">{{if $f.On}}{{.T "players.count_filtered" (len $d.Players) $d.Total}}{{else}}{{.T "players.count" $d.Active $d.Total}}{{end}}</span>
   </div>
+  {{if $d.Total}}
+  <form method="get" action="/t/{{$t.Slug}}/players#daftar" class="pfilter" role="search" data-autosubmit>
+    <input type="search" name="q" value="{{$f.Q}}" maxlength="40" placeholder="{{.T "filter.search"}}" aria-label="{{.T "filter.search"}}">
+    {{if or $d.Levels $f.Level}}
+    <select name="level" aria-label="{{.T "profile.level"}}">
+      <option value="">{{.T "filter.level_any"}}</option>
+      {{range $d.Levels}}<option value="{{.}}"{{if eq . $f.Level}} selected{{end}}>{{$.T "filter.level_is" .}}</option>{{end}}
+      <option value="-"{{if eq $f.Level "-"}} selected{{end}}>{{.T "filter.level_unset"}}</option>
+    </select>
+    {{end}}
+    <select name="gender" aria-label="{{.T "profile.gender"}}">
+      <option value="">{{.T "filter.gender_any"}}</option>
+      <option value="m"{{if eq $f.Gender "m"}} selected{{end}}>{{.T "gender.m_short"}} · {{.T "gender.m"}}</option>
+      <option value="f"{{if eq $f.Gender "f"}} selected{{end}}>{{.T "gender.f_short"}} · {{.T "gender.f"}}</option>
+      <option value="-"{{if eq $f.Gender "-"}} selected{{end}}>{{.T "filter.gender_unset"}}</option>
+    </select>
+    <select name="status" aria-label="{{.T "profile.status"}}">
+      <option value="">{{.T "filter.status_any"}}</option>
+      <option value="member"{{if eq $f.Status "member"}} selected{{end}}>{{.T "membership.member"}}</option>
+      <option value="guest"{{if eq $f.Status "guest"}} selected{{end}}>{{.T "membership.guest"}}</option>
+      <option value="-"{{if eq $f.Status "-"}} selected{{end}}>{{.T "filter.status_unset"}}</option>
+    </select>
+    <span class="pfilter-go">
+      <button type="submit" class="btn small">{{.T "filter.submit"}}</button>
+      {{if $f.On}}<a class="small" href="/t/{{$t.Slug}}/players#daftar">{{.T "filter.clear"}}</a>{{end}}
+    </span>
+  </form>
+  {{end}}
   {{if .Data.Players}}
+  <label class="choice pickall" hidden data-pick-all><input type="checkbox"><span>{{.T "bulk.pick_all"}}</span></label>
   <ul class="rows roster">
     {{range .Data.Players}}
     <li class="prow {{if not .Active}}inactive{{end}}">
       {{$l := index $.Data.Links .ID}}
+      <input type="checkbox" class="pick" name="id" value="{{.ID}}" form="bulk"{{if index $d.Selected .ID}} checked{{end}} aria-label="{{$.T "bulk.pick" .Name}}">
       <span class="pname">{{.Name}}{{template "pbadges" (dict "P" $ "Pl" .)}}{{if not .Active}} <span class="badge">{{$.T "players.inactive"}}</span>{{end}}
         {{if $l.Username}}<span class="plink muted small">{{if $l.Linked}}{{$.T "link.linked" $l.Username}}{{else}}{{$.T "link.pending" $l.Username ($.DayMonth $l.ExpiresAt)}}{{end}}</span>{{end}}
       </span>
       <details class="pmenu">
         <summary class="btn small ghost">{{$.T "common.edit"}}</summary>
         <div class="pmenu-body">
-          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}" class="inlineform">
+          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}{{$qs}}" class="inlineform">
             <input type="hidden" name="action" value="rename">
             <input type="text" name="name" value="{{.Name}}" maxlength="40" required aria-label="{{$.T "players.rename"}}">
             <button type="submit" class="btn small">{{$.T "players.rename"}}</button>
           </form>
-          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}" class="profileform">
+          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}{{$qs}}" class="profileform">
             <input type="hidden" name="action" value="profile">
             {{if $.Data.Levels}}
             <label>{{$.T "profile.level"}}
@@ -72,7 +104,7 @@
           </form>
           <p class="muted small">{{$.T "profile.help"}}{{if not $.Data.Levels}} <a href="/t/{{$t.Slug}}/settings#level">{{$.T "profile.no_levels"}}</a>{{end}}</p>
           <div class="pactions">
-            <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}">
+            <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}{{$qs}}">
               {{if .Active}}
               <input type="hidden" name="action" value="deactivate">
               <button type="submit" class="btn small ghost">{{$.T "players.deactivate"}}</button>
@@ -81,13 +113,13 @@
               <button type="submit" class="btn small ghost">{{$.T "players.activate"}}</button>
               {{end}}
             </form>
-            <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}" data-confirm="{{$.T "players.delete_confirm" .Name}}">
+            <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}{{$qs}}" data-confirm="{{$.T "players.delete_confirm" .Name}}">
               <input type="hidden" name="action" value="delete">
               <button type="submit" class="btn small danger">{{$.T "common.delete"}}</button>
             </form>
           </div>
           {{if $l.Username}}
-          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}"{{if $l.Linked}} data-confirm="{{$.T "link.unlink_confirm" .Name $l.Username}}"{{end}}>
+          <form method="post" action="/t/{{$t.Slug}}/players/{{.ID}}{{$qs}}"{{if $l.Linked}} data-confirm="{{$.T "link.unlink_confirm" .Name $l.Username}}"{{end}}>
             <input type="hidden" name="action" value="{{if $l.Linked}}unlink{{else}}cancel_invite{{end}}">
             <button type="submit" class="btn small ghost">{{if $l.Linked}}{{$.T "link.unlink"}}{{else}}{{$.T "link.cancel"}}{{end}}</button>
           </form>
@@ -99,12 +131,33 @@
     </li>
     {{end}}
   </ul>
+  <form id="bulk" method="post" action="/t/{{$t.Slug}}/players/bulk{{$qs}}" class="bulkbar">
+    <p class="muted small" data-bulk-count data-none="{{.T "bulk.help"}}" data-some="{{.T "bulk.selected"}}">{{.T "bulk.help"}}</p>
+    <div class="bulkfields">
+      {{if $d.Levels}}
+      <select name="level" aria-label="{{.T "profile.level"}}">
+        <option value="">{{.T "bulk.level_keep"}}</option>
+        {{range $d.Levels}}<option value="{{.}}"{{if eq . $d.FBulkLevel}} selected{{end}}>{{$.T "filter.level_is" .}}</option>{{end}}
+        <option value="-"{{if eq $d.FBulkLevel "-"}} selected{{end}}>{{.T "bulk.level_clear"}}</option>
+      </select>
+      {{end}}
+      <select name="membership" aria-label="{{.T "profile.status"}}">
+        <option value="">{{.T "bulk.status_keep"}}</option>
+        <option value="member"{{if eq $d.FBulkStatus "member"}} selected{{end}}>{{.T "membership.member"}}</option>
+        <option value="guest"{{if eq $d.FBulkStatus "guest"}} selected{{end}}>{{.T "membership.guest"}}</option>
+        <option value="-"{{if eq $d.FBulkStatus "-"}} selected{{end}}>{{.T "bulk.status_clear"}}</option>
+      </select>
+      <button type="submit" class="btn small">{{.T "bulk.submit"}}</button>
+    </div>
+  </form>
+  {{else if $d.Total}}
+  <p class="muted">{{.T "filter.none"}} <a href="/t/{{$t.Slug}}/players#daftar">{{.T "filter.clear"}}</a></p>
   {{else}}
   <p class="muted">{{.T "players.empty"}}</p>
   {{end}}
 </section>
 
-{{if .Data.Players}}
+{{if .Data.Total}}
 <section class="card" id="hubungkan">
   <details {{if .Data.OpenLink}}open{{end}}>
     <summary class="cardhead summaryhead"><h2>{{.T "link.title"}}</h2><span class="muted small">{{.T "link.summary"}}</span></summary>
@@ -125,5 +178,3 @@
 {{end}}
 {{end}}
 
-{{/* RFC-006: a player's level, L/P and Tamu, for admin pages only. Members get no badge. */}}
-{{define "pbadges"}}{{$P := .P}}{{with .Pl}}{{if .Level}} <span class="badge pbadge lvl">{{.Level}}</span>{{end}}{{if eq .Gender "m"}} <span class="badge pbadge" title="{{$P.T "gender.m"}}">{{$P.T "gender.m_short"}}</span>{{else if eq .Gender "f"}} <span class="badge pbadge" title="{{$P.T "gender.f"}}">{{$P.T "gender.f_short"}}</span>{{end}}{{if eq .Membership "guest"}} <span class="badge pbadge">{{$P.T "membership.guest"}}</span>{{end}}{{end}}{{end}}

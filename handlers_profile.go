@@ -29,6 +29,8 @@ func (a *App) handleLevelAction(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case name == "":
 			fail("err.level_required")
+		case name == noLevel:
+			fail("err.level_dash")
 		case tooLong(name, maxLevelLen):
 			fail("err.level_long", maxLevelLen)
 		default:

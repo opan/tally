@@ -16,6 +16,8 @@ var (
 	handlersPlayerSrc string
 	//go:embed handlers_profile.go
 	handlersProfileSrc string
+	//go:embed handlers_roster.go
+	handlersRosterSrc string
 	//go:embed slug.go
 	slugSrc string
 	//go:embed dates.go

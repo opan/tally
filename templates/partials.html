@@ -286,6 +286,9 @@
 </ul>
 {{end}}
 
+{{/* RFC-006: a player's level, L/P and Tamu, for admin pages only (Pemain and its import). Members get no badge. */}}
+{{define "pbadges"}}{{$P := .P}}{{with .Pl}}{{if .Level}} <span class="badge pbadge lvl">{{.Level}}</span>{{end}}{{if eq .Gender "m"}} <span class="badge pbadge" title="{{$P.T "gender.m"}}">{{$P.T "gender.m_short"}}</span>{{else if eq .Gender "f"}} <span class="badge pbadge" title="{{$P.T "gender.f"}}">{{$P.T "gender.f_short"}}</span>{{end}}{{if eq .Membership "guest"}} <span class="badge pbadge">{{$P.T "membership.guest"}}</span>{{end}}{{end}}{{end}}
+
 {{/* pollbadge: dict P (page) Poll: a poll's status (RFC-010) */}}
 {{define "pollbadge"}}{{if .Poll.Draft}}<span class="badge ended">{{.P.T "poll.status_draft"}}</span>{{else if .Poll.Open}}<span class="badge gold">{{.P.T "poll.status_open"}}</span>{{else}}<span class="badge">{{.P.T "poll.status_closed"}}</span>{{end}}{{end}}
 

@@ -82,7 +82,7 @@ form.inline { display: inline; margin: 0; }
 /* Forms */
 .stack { display: flex; flex-direction: column; gap: 14px; margin: 14px 0; }
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .9rem; }
-input[type=text], input[type=password], input[type=number], input[type=date], input[type=datetime-local], input[type=search], textarea, select {
+input[type=text], input[type=search], input[type=password], input[type=number], input[type=date], input[type=datetime-local], textarea, select {
   font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--ink); width: 100%; font-weight: 400;
   min-height: 46px; /* date inputs and selects otherwise differ in height */
@@ -624,6 +624,33 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .levelrows .lname { font-weight: 700; }
 .levelrows .lcount { font-weight: 400; margin-left: 4px; }
 .addlevel { margin-top: 10px; }
+/* RFC-006 PR 2: search, filters and the bulk bar on Pemain. */
+.pfilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.pfilter input[type=search] { flex: 1 1 12em; }
+.pfilter select { flex: 0 1 auto; width: auto; max-width: 100%; }
+.pfilter input, .pfilter select { margin: 0; min-width: 0; }
+.pfilter-go { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .pfilter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pfilter select { width: 100%; }
+  .pfilter:not(:has(select[name=level])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pfilter select { font-size: .85rem; padding: 6px 4px 6px 8px; min-height: 40px; }
+  .pfilter input[type=search], .pfilter-go { grid-column: 1 / -1; }
+}
+.roster .pick { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--gold); }
+.pickall { margin: 0 0 4px; font-size: .9rem; }
+/* The bar stays in view while scrolling only once a player is ticked (app.js sets has-picks). */
+.bulkbar { background: var(--card); border-top: 1px solid var(--line); padding: 10px 0 2px; margin-top: 4px; }
+.bulkbar.has-picks { position: sticky; bottom: 0; z-index: 2; padding-bottom: 8px; }
+.bulkbar p { margin: 0 0 8px; }
+.bulkbar.has-picks p { color: var(--ink); font-weight: 700; }
+@media (max-width: 899px) { body:has(.menubar) .bulkbar.has-picks { bottom: calc(61px + env(safe-area-inset-bottom)); } }
+.bulkfields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bulkfields select { margin: 0; width: auto; flex: 1 1 8em; min-width: 0; }
+.importlink { margin: 12px 0 0; }
+.rchanges { display: block; }
+.rosterconfirm .actions { margin-top: 0; }
+
 
 /* Voting (RFC-010) */
 .pdesc { white-space: pre-line; }

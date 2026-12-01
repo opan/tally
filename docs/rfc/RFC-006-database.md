@@ -1,7 +1,7 @@
 # RFC-006: Database (the member list)
 
-- **Status:** Accepted (opan, 2026-11-19). Every question is answered (§3, §9); PR 1 is next.
-- **Updated:** 2026-11-19
+- **Status:** Accepted (opan, 2026-11-19). PR 1 (#37) live 2026-12-01; PR 2 in review.
+- **Updated:** 2026-12-01
 - **Author:** opan
 - **Created:** 2026-11-19
 - **Scope:** every tally; both login modes
@@ -152,5 +152,19 @@ these renders without them (§8).
 ## 10. Next steps
 
 - [x] opan answers §9.
-- [ ] PR 1 (#37), then PR 2.
+- [x] PR 1 (#37), merged and live 2026-12-01.
+- [ ] PR 2: search, filters, bulk edit, Excel import (in review).
 - [ ] PR 3 only if the club asks.
+
+## 11. As built (PR 2)
+
+- **Filters** are `?q=&level=&gender=&status=` on Pemain; `-` picks "not set", so a level can't be
+  named `-`. Actions on a filtered page (Ubah, the bulk bar) return to the same filter.
+- **Bulk edit** sets level and/or status for the ticked players (gender stays per player or by
+  import); "keep" leaves each player's value. One `audit_log` row per bulk change (entity
+  `players`), listing each player before and after. Up to 1000 players at once.
+- **Import** finds the header in the first 10 rows (Nama/Name, Level, L/P/Gender/Jenis kelamin,
+  Status/Keanggotaan). Rows with an unknown level, gender or status, a duplicate name, or no name
+  are skipped with the reason; the rest are applied. Confirm plans again against the locked tally,
+  and a level removed since the preview asks for a new upload. Audited as one row (action
+  `import`, entity `players`). Up to 1000 rows.

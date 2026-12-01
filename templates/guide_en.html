@@ -229,6 +229,31 @@
   </ul>
   {{template "gimg" (dict "P" $P "N" "player-edit" "Alt" "A player's Edit menu: rename, then level, gender and status")}}
   {{template "gimg" (dict "P" $P "N" "levels" "Alt" "Settings → Level: the levels and how many players have each")}}
+  <h3 id="cari-pemain">Finding players and editing many at once</h3>
+  <p>Above the <em>Players</em> list there's a <strong>Search names</strong> box and pickers for level, gender and
+    status. Pick <em>… not set</em> to find players who haven't been filled in yet. The count changes to, say,
+    <em>4 of 12 players</em>; <strong>Clear filters</strong> shows everyone again. The page address changes too, so a
+    filtered list can be bookmarked.</p>
+  <p>To change many players: tick the box in front of their names (or <strong>Select all shown</strong>), pick a level
+    or status at the bottom of the list, and tap <strong>Save for selected</strong>. Whatever you leave on
+    <em>keep</em> stays as each player has it.</p>
+  {{template "gimg" (dict "P" $P "N" "player-bulk" "Alt" "The player list filtered to guests, two ticked, with the level and status pickers below")}}
+  <h3 id="impor-pemain">Importing the player list from Excel</h3>
+  <p>If your member list is already in a spreadsheet, tap <strong>Import from Excel</strong> on the
+    <em>Add players</em> card and upload the .xlsx file. No file yet? <strong>Download a sample file</strong> on that
+    page has the header row and three example players; replace them with yours. Tally reads the first sheet, and one of
+    its first 10 rows must be a header row:</p>
+  <ul>
+    <li><strong>Name</strong> (required), and optionally <strong>Level</strong>, <strong>Gender</strong> (or
+      <em>M/F</em>, <em>L/P</em>) and <strong>Status</strong> (<em>Member</em> or <em>Guest</em>). Other columns,
+      like phone numbers, are ignored and never stored.</li>
+    <li>Players are matched by name. New names are added; existing players are updated. An empty cell never clears
+      what's already there.</li>
+    <li>Levels must already be in <em>Settings → Level</em> (upper or lower case doesn't matter).</li>
+  </ul>
+  <p>Before saving, Tally shows a preview: new players, changes (say <em>Level: B → B+</em>), and rows it skipped with
+    the reason. Tap <strong>Save</strong> to save it all at once.</p>
+  {{template "gimg" (dict "P" $P "N" "roster-import" "Alt" "Player list import preview: counts, skipped rows, new players and updates")}}
   <h3>New season</h3>
   <p>In the <em>Seasons</em> menu. Old seasons are kept and can be viewed from the <em>Season</em> picker on the leaderboard.
     Tap a season's name to see all its weeks: each week's play days, players, plays, points, and who's on top.</p>
