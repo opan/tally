@@ -648,5 +648,5 @@ func (a *App) seasonPolls(r *http.Request, tc tallyCtx, periodID string) ([]Poll
 	if n > 0 {
 		recordPollEvent(ctx, "closed_auto", n)
 	}
-	return a.store.SeasonPolls(ctx, tc.Tally.ID, periodID, tc.IsAdmin())
+	return a.store.SeasonPolls(ctx, tc.Tally.ID, periodID, tc.IsAdmin(), tc.MeID)
 }

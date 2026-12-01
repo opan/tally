@@ -384,21 +384,27 @@ type PollSummary struct {
 	Votes    int
 	Winners  []string // closed polls with votes: the top nominee(s)
 	WinVotes int
+	CanVote  bool // the viewer's player may vote in it (see CanVote)
+	Voted    bool // ...and already has
 }
 
 // SeasonPolls lists a season's polls, oldest first; drafts only for admins.
-func (s *Store) SeasonPolls(ctx context.Context, tallyID, periodID string, drafts bool) ([]PollSummary, error) {
+// meID is the viewer's linked player, or "".
+func (s *Store) SeasonPolls(ctx context.Context, tallyID, periodID string, drafts bool, meID string) ([]PollSummary, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT `+pollCols+`, (SELECT count(*) FROM poll_votes v WHERE v.poll_id = polls.id)
+		`SELECT `+pollCols+`, (SELECT count(*) FROM poll_votes v WHERE v.poll_id = polls.id),
+		   EXISTS (SELECT 1 FROM participants p WHERE p.id::text = $4 AND p.active AND p.user_id IS NOT NULL
+		     AND NOT EXISTS (SELECT 1 FROM poll_blocked_voters b WHERE b.poll_id = polls.id AND b.participant_id = p.id)),
+		   EXISTS (SELECT 1 FROM poll_votes v WHERE v.poll_id = polls.id AND v.voter_id::text = $4)
 		 FROM polls WHERE tally_id = $1 AND period_id = $2 AND ($3 OR status <> 'draft')
-		 ORDER BY created_at`, tallyID, periodID, drafts)
+		 ORDER BY created_at`, tallyID, periodID, drafts, meID)
 	if err != nil {
 		return nil, err
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (PollSummary, error) {
 		var p PollSummary
 		err := row.Scan(&p.ID, &p.TallyID, &p.PeriodID, &p.Title, &p.Description, &p.Status, &p.LiveResults, &p.PublicVotes,
-			&p.ClosesAt, &p.OpenedAt, &p.ClosedAt, &p.CreatedAt, &p.Votes)
+			&p.ClosesAt, &p.OpenedAt, &p.ClosedAt, &p.CreatedAt, &p.Votes, &p.CanVote, &p.Voted)
 		return p, err
 	})
 	if err != nil {

@@ -196,6 +196,18 @@ func TestPolls(t *testing.T) {
 		t.Errorf("polls to vote: %+v", polls)
 	}
 
+	// The overview card says Pilih only to those who can still vote; everyone else gets Lihat.
+	pilih := `class="btn small primary" href="/t/club/polls/` + pollID
+	for _, c := range []struct {
+		who  string
+		u    *User
+		want bool
+	}{{"a linked player", jacque, true}, {"an account without a player", stranger, false}, {"a visitor", nil, false}} {
+		if got := strings.Contains(do(c.u, "GET", "/t/club", app.handleTally, nil, nil).Body.String(), pilih); got != c.want {
+			t.Errorf("Pilih on the overview for %s: %v, want %v", c.who, got, c.want)
+		}
+	}
+
 	vote := func(u *User, nominee string) *httptest.ResponseRecorder {
 		return do(u, "POST", "/", app.handleVote, pp, url.Values{"nominee": {nominee}})
 	}
@@ -204,6 +216,9 @@ func TestPolls(t *testing.T) {
 	}
 	if w := vote(jacque, id["Jacque Oui"]); !strings.Contains(w.Header().Get("Location"), "ok=vote_changed") {
 		t.Errorf("voting for yourself, as a change: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if strings.Contains(do(jacque, "GET", "/t/club", app.handleTally, nil, nil).Body.String(), pilih) {
+		t.Errorf("after voting the overview should say Lihat, not Pilih")
 	}
 	if w := vote(prabski, id["Jacque Oui"]); w.Code != http.StatusSeeOther {
 		t.Errorf("second voter: %d", w.Code)

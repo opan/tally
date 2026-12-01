@@ -760,5 +760,6 @@
   "poll.filter": "Cari nama",
   "poll.no_votes_rest": "%d nominasi lain belum dapat suara.",
   "poll.no_votes_yet": "Belum ada suara.",
-  "poll.save_open": "Simpan & buka voting"
+  "poll.save_open": "Simpan & buka voting",
+  "poll.view": "Lihat"
 }

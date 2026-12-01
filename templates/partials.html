@@ -303,7 +303,7 @@
       <span class="pname"><a href="/t/{{$slug}}/polls/{{.ID}}"><strong>{{.Title}}</strong></a> {{template "pollbadge" (dict "P" $P "Poll" .Poll)}}
         <span class="muted small pmeta">{{if and .Closed .Winners}}{{if gt (len .Winners) 1}}{{$P.T "poll.winners_tie"}}{{else}}{{$P.T "poll.winner"}}{{end}}: {{range $i, $w := .Winners}}{{if $i}}, {{end}}{{$w}}{{end}}{{else}}{{template "polltime" (dict "P" $P "Poll" .Poll)}}{{end}}</span>
       </span>
-      {{if .Open}}<a class="btn small primary" href="/t/{{$slug}}/polls/{{.ID}}">{{$P.T "poll.vote"}}</a>{{end}}
+      {{if and .Open .CanVote (not .Voted)}}<a class="btn small primary" href="/t/{{$slug}}/polls/{{.ID}}">{{$P.T "poll.vote"}}</a>{{else}}<a class="btn small ghost" href="/t/{{$slug}}/polls/{{.ID}}">{{$P.T "poll.view"}}</a>{{end}}
     </li>
     {{end}}
   </ul>
