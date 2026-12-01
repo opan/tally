@@ -761,5 +761,16 @@
   "poll.no_votes_rest": "Nominees with no votes yet: %d.",
   "poll.no_votes_yet": "No votes yet.",
   "poll.save_open": "Save and open",
-  "poll.view": "View"
+  "poll.view": "View",
+  "ok.vote_next": "Vote saved. On to the next poll.",
+  "ok.vote_all_done": "Vote saved. You've voted in every poll.",
+  "poll.queue": "Poll %d of %d",
+  "poll.skip": "Skip",
+  "poll.notvoted_show": "Not voted yet (%d)",
+  "poll.reminder_label": "Reminder for the group",
+  "poll.reminder_hint": "copy and paste it in WhatsApp",
+  "poll.reminder": "Please vote in *%s*!",
+  "poll.reminder_closes": "Closes %s, %s at %s WIB.",
+  "poll.reminder_who": "Not voted yet:",
+  "poll.reminder_copy": "Copy reminder"
 }

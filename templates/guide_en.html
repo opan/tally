@@ -268,11 +268,15 @@
     Active players who are <a href="#hubungkan">linked to an account</a> can vote, one vote each, and they may vote for
     themselves. Players see polls waiting for their vote on their home page and on the tally's <em>Overview</em>.</p>
   {{template "gimg" (dict "P" $P "N" "poll-home" "Alt" "A player's home page: Polls waiting for your vote, with a Vote button")}}
-  <p>A player picks one name and taps <strong>Send vote</strong>. They can change it while the poll is open.</p>
+  <p>A player picks one name and taps <strong>Send vote</strong>. They can change it while the poll is open.
+    When several polls are open, such as a few awards at once, the player goes straight on to the next one they
+    haven't filled (<em>Poll 2 of 3</em>), and can <em>Skip</em> one for later.</p>
   {{template "gimg" (dict "P" $P "N" "poll-vote" "Alt" "The poll page: the nominees with the player's pick")}}
   <p>Admins always see the count, who has voted, and the players who aren't linked to an account yet. When there's a
-    reason, a player can be kept from voting under <em>Edit → Can't vote</em>; a vote they already cast is removed.</p>
-  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Manage poll: how many players have voted, the link and Close poll")}}
+    reason, a player can be kept from voting under <em>Edit → Can't vote</em>; a vote they already cast is removed.
+    <em>Not voted yet</em> lists who hasn't voted, and <strong>Copy reminder</strong> copies a message with their names
+    and the poll link to paste in the WhatsApp group.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Manage poll: who has not voted yet, the reminder for the WhatsApp group and Close poll")}}
   <p>A poll closes by itself at its time, or with <strong>Close poll</strong>. After that nobody can vote, and everyone
     can see the result and the winner. <strong>Reopen</strong> it if needed; votes already cast are kept. Archiving a
     season also closes its polls.</p>

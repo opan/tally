@@ -529,6 +529,9 @@ type pollVM struct {
 	NoVotes   int // nominees without a vote, left out of the count
 	ShareURL  string
 	SeasonURL string
+	QueueAt   int    // this poll's place among the open polls the viewer may vote in (1-based)
+	QueueLen  int    // how many there are; the page shows "Voting 2 dari 3" when it's more than one
+	Skip      string // the next of them the viewer hasn't voted in, for Lewati
 }
 
 func (a *App) renderPoll(w http.ResponseWriter, r *http.Request, tc tallyCtx, d *PollDetail, errMsg string, status int) {
@@ -557,6 +560,19 @@ func (a *App) renderPoll(w http.ResponseWriter, r *http.Request, tc tallyCtx, d 
 		if vm.MyVote, err = a.store.MyVote(ctx, d.Poll.ID, tc.MeID); err != nil {
 			internalError(w, "my vote", err)
 			return
+		}
+		if can && d.Poll.Open() {
+			queue, err := a.store.VoteQueue(ctx, tc.Tally.ID, tc.MeID)
+			if err != nil {
+				internalError(w, "vote queue", err)
+				return
+			}
+			for i, q := range queue {
+				if q.ID == d.Poll.ID {
+					vm.QueueAt, vm.QueueLen = i+1, len(queue)
+				}
+			}
+			vm.Skip = nextUnvoted(queue, d.Poll.ID)
 		}
 	}
 	vm.ShowCount = tc.IsAdmin() || d.Poll.Closed() || (d.Poll.Open() && d.Poll.LiveResults)
@@ -629,12 +645,27 @@ func (a *App) handleVote(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	key := "vote_saved"
-	if changed {
-		key = "vote_changed"
-	}
 	recordPollVote(r.Context(), map[bool]string{false: "cast", true: "changed"}[changed])
-	redirectOK(w, r, tallyPath(tc.Tally, "/polls/"+d.Poll.ID), key)
+	here := tallyPath(tc.Tally, "/polls/"+d.Poll.ID)
+	if changed {
+		redirectOK(w, r, here, "vote_changed")
+		return
+	}
+	// A first vote goes on to the next poll the player hasn't filled, so
+	// several awards feel like one ballot.
+	queue, err := a.store.VoteQueue(r.Context(), tc.Tally.ID, tc.MeID)
+	if err != nil {
+		internalError(w, "vote queue", err)
+		return
+	}
+	switch next := nextUnvoted(queue, d.Poll.ID); {
+	case next != "":
+		redirectOK(w, r, tallyPath(tc.Tally, "/polls/"+next), "vote_next")
+	case len(queue) > 1:
+		redirectOK(w, r, here, "vote_all_done")
+	default:
+		redirectOK(w, r, here, "vote_saved")
+	}
 }
 
 // seasonPolls is a season's polls for its card on the board and the season

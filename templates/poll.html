@@ -5,6 +5,7 @@
 <p class="small"><a href="{{$d.SeasonURL}}">&larr; {{$d.Period.Name}}</a></p>
 
 <section class="card poll">
+  {{if and $p.Open (gt $d.QueueLen 1)}}<p class="pqueue"><span class="eyebrow">{{.T "poll.queue" $d.QueueAt $d.QueueLen}}</span>{{with $d.Skip}}<a href="/t/{{$t.Slug}}/polls/{{.}}">{{$.T "poll.skip"}} &rarr;</a>{{end}}</p>{{end}}
   <div class="cardhead">
     <h2>{{$p.Title}}</h2>
     {{template "pollbadge" (dict "P" $ "Poll" $p)}}
@@ -68,12 +69,15 @@
 {{end}}
 
 {{if $d.IsAdmin}}
-<section class="card">
+<section class="card pmanage">
   <h2>{{.T "poll.manage"}}</h2>
   {{if not $p.Draft}}<p>{{.T "poll.turnout" $d.Total $d.Voters}}</p>{{end}}
   {{if $d.Unlinked}}
   <p class="muted small">{{.T "poll.unlinked" (len $d.Unlinked)}} <a href="/t/{{$t.Slug}}/players#hubungkan">{{.T "poll.unlinked_link"}}</a></p>
   <details class="small"><summary>{{.T "poll.unlinked_show"}}</summary><p class="muted">{{range $i, $n := $d.Unlinked}}{{if $i}}, {{end}}{{$n}}{{end}}</p></details>
+  {{end}}
+  {{if and (not $p.Draft) $d.NotVoted}}
+  <details class="small"><summary>{{.T "poll.notvoted_show" (len $d.NotVoted)}}</summary><p class="muted">{{range $i, $n := $d.NotVoted}}{{if $i}}, {{end}}{{$n}}{{end}}</p></details>
   {{end}}
   {{if $d.Blocked}}<p class="muted small">{{.T "poll.blocked_list"}} {{range $i, $b := $d.Blocked}}{{if $i}}, {{end}}{{$b.Name}}{{end}}</p>{{end}}
   {{if $p.Open}}
@@ -81,6 +85,16 @@
     <input type="text" id="pollUrl" value="{{$d.ShareURL}}" readonly aria-label="{{.T "poll.share"}}">
     <button type="button" class="btn small" data-copy="#pollUrl" data-done="{{.T "share.copied"}}">{{.T "share.copy"}}</button>
   </div>
+  {{if $d.NotVoted}}
+  <div class="reminder">
+    <label for="pollReminder">{{.T "poll.reminder_label"}} <span class="muted hint">{{.T "poll.reminder_hint"}}</span></label>
+    <textarea id="pollReminder" rows="6" readonly>{{.T "poll.reminder" $p.Title}}
+{{with $p.ClosesAt}}{{$.T "poll.reminder_closes" ($.Weekday .) ($.DayMonth .) ($.Clock .)}}
+{{end}}{{.T "poll.reminder_who"}} {{range $i, $n := $d.NotVoted}}{{if $i}}, {{end}}{{$n}}{{end}}
+{{$d.ShareURL}}</textarea>
+    <button type="button" class="btn small" data-copy="#pollReminder" data-done="{{.T "share.copied"}}">{{.T "poll.reminder_copy"}}</button>
+  </div>
+  {{end}}
   {{end}}
   <div class="actions">
     {{if $p.Draft}}

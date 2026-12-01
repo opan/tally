@@ -263,7 +263,7 @@ var okNotices = map[string]bool{
 	"invite_accept": true, "invite_decline": true, "invite_mute": true, "unmuted": true, "link_removed": true,
 	"fee_saved": true, "payment_saved": true, "payment_undone": true,
 	"poll_created": true, "poll_saved": true, "poll_opened": true, "poll_closed": true, "poll_reopened": true, "poll_deleted": true,
-	"vote_saved": true, "vote_changed": true,
+	"vote_next": true, "vote_all_done": true, "vote_saved": true, "vote_changed": true,
 	"player_saved": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
 	"round_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
 }

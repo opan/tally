@@ -761,5 +761,16 @@
   "poll.no_votes_rest": "%d nominasi lain belum dapat suara.",
   "poll.no_votes_yet": "Belum ada suara.",
   "poll.save_open": "Simpan & buka voting",
-  "poll.view": "Lihat"
+  "poll.view": "Lihat",
+  "ok.vote_next": "Pilihanmu tersimpan. Lanjut ke voting berikutnya.",
+  "ok.vote_all_done": "Pilihanmu tersimpan. Semua voting sudah kamu isi.",
+  "poll.queue": "Voting %d dari %d",
+  "poll.skip": "Lewati",
+  "poll.notvoted_show": "Belum memilih (%d)",
+  "poll.reminder_label": "Pengingat untuk grup",
+  "poll.reminder_hint": "salin lalu tempel di WhatsApp",
+  "poll.reminder": "Yuk isi voting *%s*!",
+  "poll.reminder_closes": "Ditutup %s, %s pukul %s WIB.",
+  "poll.reminder_who": "Belum memilih:",
+  "poll.reminder_copy": "Salin pengingat"
 }

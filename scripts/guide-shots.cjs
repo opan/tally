@@ -268,6 +268,9 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await shot(lang, 'poll-new', page.locator('main section.card'));
     await submit('form.pollform button[value=open]');
     const pollURL = page.url().split('?')[0];
+    // Before anyone votes, so Kelola voting shows Belum memilih and the reminder.
+    await go(pollURL);
+    await shot(lang, 'poll-manage', page.locator('main section.card').last());
     page = player;
     await go(`${B}/`);
     await shot(lang, 'poll-home', page.locator('#voting'));
@@ -276,8 +279,6 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await submit('form.voteform button[type=submit]');
     await shot(lang, 'poll-vote', page.locator('section.card.poll'));
     page = admin;
-    await go(pollURL);
-    await shot(lang, 'poll-manage', page.locator('main section.card').last());
     await post(pollURL + '/status', { action: 'close' });
     await go(pollURL);
     await shot(lang, 'poll-result', page.locator('section.card:has(.pollresult)'));

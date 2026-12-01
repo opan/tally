@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -236,6 +237,14 @@ func TestPolls(t *testing.T) {
 		t.Errorf("a poll you voted in shouldn't be on the home page")
 	}
 
+	// Admins see who hasn't voted, and a reminder to paste in the group.
+	if d, _ := s.PollDetail(ctx, tl.ID, pollID); !slices.Contains(d.NotVoted, "Bahlul") || slices.Contains(d.NotVoted, "Prabski") || d.Voters-len(d.NotVoted) != 2 {
+		t.Errorf("not voted: %v of %d", d.NotVoted, d.Voters)
+	}
+	if adm := do(owner, "GET", "/", app.handlePoll, pp, nil).Body.String(); !strings.Contains(adm, `id="pollReminder"`) || !strings.Contains(adm, "Yuk isi voting *") || !strings.Contains(adm, "Belum memilih (") {
+		t.Errorf("the admin's poll page should have the not-voted list and the reminder")
+	}
+
 	// Results hidden while open: visitors and players see no count, admins do.
 	anon := do(nil, "GET", "/", app.handlePoll, pp, nil).Body.String()
 	if strings.Contains(anon, `class="pollresult"`) || !strings.Contains(anon, "Hasil muncul setelah voting ditutup") || !strings.Contains(anon, "Masuk dulu untuk memilih") {
@@ -327,6 +336,22 @@ func TestPolls(t *testing.T) {
 	w = do(owner, "POST", "/", app.handleCreatePoll, pv, live)
 	pp2 := map[string]string{"pid": strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/polls/")}
 	do(owner, "POST", "/", app.handlePollStatus, pp2, url.Values{"action": {"open"}})
+	// With a third poll open, a first vote goes on to the next poll not yet filled.
+	third := url.Values{"form_token": {newToken()}, "title": {"Paling rajin"}, "scope": {"all"}, "then": {"open"}}
+	w = do(owner, "POST", "/", app.handleCreatePoll, pv, third)
+	pp3 := map[string]string{"pid": strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/polls/")}
+	if pg := do(prabski, "GET", "/", app.handlePoll, pp2, nil).Body.String(); !strings.Contains(pg, "Voting 1 dari 2") || !strings.Contains(pg, `href="/t/club/polls/`+pp3["pid"]+`">Lewati`) {
+		t.Errorf("a player with two open polls should see where they are and a Skip link")
+	}
+	if w := do(jacque, "POST", "/", app.handleVote, pp2, url.Values{"nominee": {id["Mas Gembul"]}}); w.Header().Get("Location") != "/t/club/polls/"+pp3["pid"]+"?ok=vote_next" {
+		t.Errorf("a first vote should go on to the next poll: %s", w.Header().Get("Location"))
+	}
+	if w := do(jacque, "POST", "/", app.handleVote, pp2, url.Values{"nominee": {id["Bahlul"]}}); !strings.Contains(w.Header().Get("Location"), pp2["pid"]+"?ok=vote_changed") {
+		t.Errorf("changing a vote should stay on the poll: %s", w.Header().Get("Location"))
+	}
+	if w := do(jacque, "POST", "/", app.handleVote, pp3, url.Values{"nominee": {id["Prabski"]}}); !strings.Contains(w.Header().Get("Location"), pp3["pid"]+"?ok=vote_all_done") {
+		t.Errorf("the last poll should say every poll is done: %s", w.Header().Get("Location"))
+	}
 	do(jacque, "POST", "/", app.handleVote, pp2, url.Values{"nominee": {id["Mas Gembul"]}})
 	anon = do(nil, "GET", "/", app.handlePoll, pp2, nil).Body.String()
 	if !strings.Contains(anon, `class="pollresult"`) || !strings.Contains(anon, "Jacque Oui</span><span class=\"muted\">&rarr; Mas Gembul") {

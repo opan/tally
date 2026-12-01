@@ -269,11 +269,15 @@
     pemain satu suara dan boleh memilih dirinya sendiri. Pemain melihat voting yang belum diisi di halaman utamanya dan
     di <em>Ringkasan</em> tally.</p>
   {{template "gimg" (dict "P" $P "N" "poll-home" "Alt" "Halaman utama pemain: Voting yang belum kamu isi, dengan tombol Pilih")}}
-  <p>Pemain memilih satu nama lalu tekan <strong>Kirim pilihan</strong>. Selama voting dibuka, pilihan bisa diganti.</p>
+  <p>Pemain memilih satu nama lalu tekan <strong>Kirim pilihan</strong>. Selama voting dibuka, pilihan bisa diganti.
+    Kalau ada beberapa voting terbuka, misalnya beberapa penghargaan sekaligus, pemain langsung dibawa ke voting
+    berikutnya yang belum diisi (<em>Voting 2 dari 3</em>), dan bisa <em>Lewati</em> yang belum mau diisi.</p>
   {{template "gimg" (dict "P" $P "N" "poll-vote" "Alt" "Halaman voting: daftar nominasi dengan pilihan pemain")}}
   <p>Admin selalu melihat jumlah suara, siapa sudah memilih, dan pemain yang belum terhubung ke akun. Kalau ada alasan,
-    seorang pemain bisa dilarang memilih lewat <em>Ubah → Tidak boleh memilih</em>; suaranya yang sudah masuk dihapus.</p>
-  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Kelola voting: berapa pemain sudah memilih, tautan, dan tombol Tutup voting")}}
+    seorang pemain bisa dilarang memilih lewat <em>Ubah → Tidak boleh memilih</em>; suaranya yang sudah masuk dihapus.
+    <em>Belum memilih</em> menampilkan siapa yang belum mengisi, dan <strong>Salin pengingat</strong> menyalin pesan
+    berisi nama mereka dan tautan voting untuk ditempel di grup WhatsApp.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Kelola voting: siapa yang belum memilih, pengingat untuk grup WhatsApp, dan tombol Tutup voting")}}
   <p>Voting ditutup otomatis pada waktunya, atau lewat <strong>Tutup voting</strong>. Setelah itu tidak ada yang bisa
     memilih, dan hasil serta pemenangnya terlihat oleh semua. Kalau perlu, <strong>Buka lagi</strong>; suara yang sudah
     masuk tetap ada. Mengarsipkan musim juga menutup votingnya.</p>

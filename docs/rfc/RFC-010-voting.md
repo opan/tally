@@ -309,6 +309,13 @@ What shipped matches §4 to §7, with these differences:
   30 (one name per row on a phone, so long names fit; more columns on wider screens), and its button stays on screen while the list
   scrolls, and the count
   lists only nominees with votes, with one line for how many have none.
+- **Several polls at once** (opan, after a look at how club award votes run): each poll stays
+  its own page, but a player's first vote goes straight on to the next open poll they haven't
+  filled, with *Voting 2 dari 3* and *Lewati* at the top; after the last one the notice says
+  every poll is done. Changing a vote stays on the poll.
+- **Reminding non-voters:** tally sends no messages, so *Kelola voting* lists who hasn't voted
+  (*Belum memilih*) and has **Salin pengingat**: a message with the poll title, closing time,
+  their names and the link, ready to paste in the WhatsApp group.
 - **Public votes follow the count.** When *Semua yang bisa melihat musim ini* is on but the
   result is still hidden, who voted for whom stays hidden too, since it would give the count
   away. It shows once the count does.

@@ -484,6 +484,7 @@ type PollDetail struct {
 	Votes    []PollVote // by voter name
 	Blocked  []Participant
 	Voters   int      // active linked players who aren't blocked
+	NotVoted []string // ...those of them who haven't voted, by name
 	Unlinked []string // active players without an account, who can't vote yet
 }
 
@@ -526,10 +527,23 @@ func (s *Store) PollDetail(ctx context.Context, tallyID, pollID string) (*PollDe
 	}); err != nil {
 		return nil, err
 	}
-	if err := s.pool.QueryRow(ctx,
-		`SELECT count(*) FROM participants p WHERE p.tally_id = $1 AND p.active AND p.user_id IS NOT NULL
-		 AND NOT EXISTS (SELECT 1 FROM poll_blocked_voters b WHERE b.poll_id = $2 AND b.participant_id = p.id)`,
-		tallyID, p.ID).Scan(&d.Voters); err != nil {
+	rows, err = s.pool.Query(ctx,
+		`SELECT p.display_name, EXISTS (SELECT 1 FROM poll_votes v WHERE v.poll_id = $2 AND v.voter_id = p.id)
+		 FROM participants p WHERE p.tally_id = $1 AND p.active AND p.user_id IS NOT NULL
+		 AND NOT EXISTS (SELECT 1 FROM poll_blocked_voters b WHERE b.poll_id = $2 AND b.participant_id = p.id)
+		 ORDER BY lower(p.display_name)`, tallyID, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	var name string
+	var voted bool
+	if _, err := pgx.ForEachRow(rows, []any{&name, &voted}, func() error {
+		d.Voters++
+		if !voted {
+			d.NotVoted = append(d.NotVoted, name)
+		}
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 	rows, err = s.pool.Query(ctx,
@@ -598,6 +612,50 @@ func (s *Store) CanVote(ctx context.Context, pollID, playerID string) (bool, err
 		 AND NOT EXISTS (SELECT 1 FROM poll_blocked_voters b WHERE b.poll_id = $1 AND b.participant_id = p.id))`,
 		pollID, playerID).Scan(&ok)
 	return ok, err
+}
+
+// QueuedPoll is an open poll the viewer's player may vote in.
+type QueuedPoll struct {
+	ID, Title string
+	Voted     bool
+}
+
+// VoteQueue lists the open polls in the tally that the player may vote in,
+// oldest first, so a player with several can go from one to the next.
+func (s *Store) VoteQueue(ctx context.Context, tallyID, playerID string) ([]QueuedPoll, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT po.id, po.title, EXISTS (SELECT 1 FROM poll_votes v WHERE v.poll_id = po.id AND v.voter_id = p.id)
+		 FROM participants p JOIN polls po ON po.tally_id = p.tally_id
+		 WHERE p.tally_id = $1 AND p.id::text = $2 AND p.active AND p.user_id IS NOT NULL
+		   AND po.status = 'open' AND (po.closes_at IS NULL OR po.closes_at > now())
+		   AND NOT EXISTS (SELECT 1 FROM poll_blocked_voters b WHERE b.poll_id = po.id AND b.participant_id = p.id)
+		 ORDER BY po.created_at`, tallyID, playerID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (QueuedPoll, error) {
+		var q QueuedPoll
+		err := row.Scan(&q.ID, &q.Title, &q.Voted)
+		return q, err
+	})
+}
+
+// nextUnvoted is the first poll after pollID (wrapping round) that the
+// player hasn't voted in, or "".
+func nextUnvoted(queue []QueuedPoll, pollID string) string {
+	at := -1
+	for i, q := range queue {
+		if q.ID == pollID {
+			at = i
+		}
+	}
+	for k := 1; k <= len(queue); k++ {
+		q := queue[(at+k+len(queue))%len(queue)]
+		if q.ID != pollID && !q.Voted {
+			return q.ID
+		}
+	}
+	return ""
 }
 
 // OpenPoll is a poll waiting for the user's vote, for the home page.
