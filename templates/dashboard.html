@@ -17,6 +17,19 @@
 </section>
 {{end}}
 
+{{if .Data.Polls}}
+<section class="card" id="voting">
+  <h2>{{.T "poll.home_title"}}</h2>
+  <ul class="rows polls">
+    {{range .Data.Polls}}<li class="prow">
+      <span class="pname"><span class="eyebrow">{{.TallyName}}</span><strong>{{.Title}}</strong>{{with .ClosesAt}} <span class="muted small pmeta">{{$.T "poll.closes" ($.Weekday .) ($.DayMonth .) ($.Clock .)}}</span>{{end}}</span>
+      <a class="btn small primary" href="/t/{{.TallySlug}}/polls/{{.PollID}}">{{$.T "poll.vote"}}</a>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
 {{if .Data.Mine}}
 <h2 class="listhead">{{.T "mine.title"}}</h2>
 <ul class="cards">

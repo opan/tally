@@ -28,4 +28,6 @@ var (
 	aioauthSrc string
 	//go:embed admin.go
 	adminSrc string
+	//go:embed handlers_poll.go
+	handlersPollSrc string
 )

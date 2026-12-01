@@ -1,6 +1,6 @@
 # RFC-010: Voting per season
 
-- **Status:** Draft, for review. §9 answered 2026-12-01.
+- **Status:** Accepted (opan, 2026-12-01, PR #41). PR 1 in review.
 - **Author:** opan
 - **Created:** 2026-12-01
 - **Scope:** every tally, both login modes
@@ -281,7 +281,59 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 ## 10. Plan
 
 - [x] This RFC, with the answers to §9.
-- [ ] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
-      time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests.
+- [x] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
+      time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests (§11).
 - [ ] PR 2: the winner poster (§4.6), with its guide section.
 - [ ] Later, if asked: polls outside a season.
+
+## 11. As built (PR 1)
+
+What shipped matches §4 to §7, with these differences:
+
+- **Where players find polls.** The season page (`/periods/{id}`) is for admins only, so players
+  see the **Voting** card on **Ringkasan**, for the season it shows. Admins also get the card,
+  with **Buat voting**, on the season page. The card lists drafts to admins only.
+- **"Played in the season"** means points in the season or being ticked present at one of its
+  play days.
+- **At least two nominees.** A poll with one nominee is refused.
+- **Choosing nominees** (opan, after a first look): instead of a checkbox per player, the form
+  has a scope, *Semua pemain musim ini* (default), *Semua, kecuali pemain di bawah* or *Hanya
+  pemain di bawah*, and a name picker: type a name, pick it, and it becomes a chip. Blocked
+  voters use the same picker. Without JavaScript the picker box takes names separated by
+  commas. The edit form picks whichever scope needs fewer names. A club with hundreds of
+  players only types the few that differ.
+- **Save and open in one step** (opan): the new-poll form, and a draft's edit form, have
+  **Simpan & buka voting** next to **Simpan sebagai draf**, so a poll that's ready doesn't
+  need a second tap on **Buka voting**. An open or closed poll's edit form only has **Simpan**.
+- **Long lists elsewhere:** the vote form gets a name filter above 12 nominees, smaller rows above
+  30 (one name per row on a phone, so long names fit; more columns on wider screens), and its button stays on screen while the list
+  scrolls, and the count
+  lists only nominees with votes, with one line for how many have none.
+- **Several polls at once** (opan, after a look at how club award votes run): each poll stays
+  its own page, but a player's first vote goes straight on to the next open poll they haven't
+  filled, with *Voting 2 dari 3* and *Lewati* at the top; after the last one the notice says
+  every poll is done. Changing a vote stays on the poll.
+- **Reminding non-voters:** tally sends no messages, so *Kelola voting* lists who hasn't voted
+  (*Belum memilih*) and has **Salin pengingat**: a message with the poll title, closing time,
+  their names and the link, ready to paste in the WhatsApp group.
+- **Public votes follow the count.** When *Semua yang bisa melihat musim ini* is on but the
+  result is still hidden, who voted for whom stays hidden too, since it would give the count
+  away. It shows once the count does.
+- **The vote form lists nominees by name,** never by votes, so its order doesn't hint at a
+  hidden result.
+- **Closing by time.** `SettlePolls` stores polls past their time as closed whenever a tally's
+  polls are read (Ringkasan, the season page, a poll page), with `closed_at = closes_at`. A
+  vote checks the time inside its own transaction, so it's refused even if nothing has
+  settled the poll yet. The home page leaves out polls past their time.
+- **Nominees with votes** are named under the picker as staying; a scope that would leave
+  one out is refused with their names, and the store refuses it too.
+- **Blocking a voter who voted** is explained in the form's help text rather than a separate
+  question; the removed votes are in the audit log and the notice says how many.
+- **Archived seasons:** archiving closes the season's open polls; new polls and reopening are
+  refused until the season is unarchived.
+- **Routes:** creating posts to `/periods/{id}/polls/new`; opening, closing and reopening post
+  to `/polls/{pid}/status`; deleting posts to `/polls/{pid}/delete`.
+- **Metrics:** `tally.polls{action=created|opened|closed|closed_auto|reopened|deleted}` and
+  `tally.poll_votes{action=cast|changed}`.
+- **Guide:** a **Voting** section in ID and EN, after *Menghubungkan pemain ke akun*, with five
+  screenshots (`poll-new`, `poll-home`, `poll-vote`, `poll-manage`, `poll-result`).

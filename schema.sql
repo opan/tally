@@ -300,3 +300,50 @@ ALTER TABLE participants ADD COLUMN IF NOT EXISTS level text NOT NULL DEFAULT ''
 ALTER TABLE participants ADD COLUMN IF NOT EXISTS gender text NOT NULL DEFAULT '' CHECK (gender IN ('', 'm', 'f'));
 ALTER TABLE participants ADD COLUMN IF NOT EXISTS membership text NOT NULL DEFAULT '' CHECK (membership IN ('', 'member', 'guest'));
 ALTER TABLE tallies ADD COLUMN IF NOT EXISTS levels text[] NOT NULL DEFAULT '{}' CHECK (cardinality(levels) <= 10);
+
+-- RFC-010: voting on a season. A poll is a draft (admins only), open or
+-- closed; one with closes_at past counts as closed and is stored as closed the
+-- next time the tally's polls are read. One vote per poll and player: voting
+-- again updates the row. Voters are active players with a linked account,
+-- minus the poll's blocked ones; nominees played in the season.
+CREATE TABLE IF NOT EXISTS polls (
+    id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tally_id     uuid        NOT NULL REFERENCES tallies(id) ON DELETE CASCADE,
+    period_id    uuid        NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    title        text        NOT NULL CHECK (char_length(title) BETWEEN 1 AND 80),
+    description  text        NOT NULL DEFAULT '' CHECK (char_length(description) <= 500),
+    status       text        NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'open', 'closed')),
+    live_results boolean     NOT NULL DEFAULT false, -- the count shows while open
+    public_votes boolean     NOT NULL DEFAULT false, -- who voted for whom shows to viewers
+    closes_at    timestamptz,                         -- NULL = closed by hand only
+    created_by   uuid        REFERENCES users(id) ON DELETE SET NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    opened_at    timestamptz,
+    closed_at    timestamptz
+);
+CREATE INDEX IF NOT EXISTS polls_period_idx ON polls (period_id, created_at);
+CREATE INDEX IF NOT EXISTS polls_open_idx ON polls (tally_id) WHERE status = 'open';
+
+CREATE TABLE IF NOT EXISTS poll_nominees (
+    poll_id        uuid NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    PRIMARY KEY (poll_id, participant_id)
+);
+
+CREATE TABLE IF NOT EXISTS poll_blocked_voters (
+    poll_id        uuid NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    PRIMARY KEY (poll_id, participant_id)
+);
+
+CREATE TABLE IF NOT EXISTS poll_votes (
+    poll_id    uuid        NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    voter_id   uuid        NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    nominee_id uuid        NOT NULL,
+    cast_by    uuid        REFERENCES users(id) ON DELETE SET NULL, -- the account that voted
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (poll_id, voter_id),
+    FOREIGN KEY (poll_id, nominee_id) REFERENCES poll_nominees (poll_id, participant_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nominee_id);
+CREATE INDEX IF NOT EXISTS poll_votes_voter_idx ON poll_votes (voter_id);

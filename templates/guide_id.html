@@ -254,6 +254,34 @@
     Setelah pemain menerima, barisnya menampilkan <em>Terhubung: @username</em>; sebelum itu <em>Diundang</em>.
     Undangan bisa dibatalkan dan akun bisa diputus lewat <em>Ubah</em>. Username pemain hanya terlihat oleh admin.</p>
   {{template "gimg" (dict "P" $P "N" "link-invite" "Alt" "Formulir Hubungkan ke akun: nama pemain dan username akunnya")}}
+  <h3 id="voting">Voting</h3>
+  <p>Untuk penghargaan akhir musim, misalnya <em>Pemain terbaik musim ini</em>. Buka musimnya di menu <em>Musim</em>,
+    lalu tekan <strong>Buat voting</strong>. Isi judul dan keterangan. <em>Nominasi</em> bawaannya semua pemain yang main di
+    musim itu. Untuk mengecualikan beberapa orang, pilih <em>Semua, kecuali pemain di bawah</em>; untuk daftar pendek,
+    pilih <em>Hanya pemain di bawah</em>. Ketik nama lalu pilih dari daftar, jadi klub dengan ratusan pemain cukup
+    menulis beberapa nama. Pilih juga apakah <em>hasil</em> disembunyikan sampai voting ditutup
+    (bawaan) atau terlihat sejak awal, apakah <em>siapa memilih siapa</em> hanya untuk admin (bawaan) atau untuk semua,
+    dan kalau perlu waktu <em>ditutup otomatis</em> (WIB). Kalau dikosongkan, admin menutupnya sendiri.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-new" "Alt" "Formulir Buat voting: judul, keterangan, nominasi, hasil, dan waktu tutup")}}
+  <p>Tekan <strong>Simpan &amp; buka voting</strong> supaya pemain bisa langsung memilih, lalu salin tautannya ke grup.
+    <strong>Simpan sebagai draf</strong> menyimpannya dulu tanpa terlihat pemain; bukanya nanti dengan <strong>Buka
+    voting</strong>. Yang bisa memilih adalah pemain aktif yang sudah <a href="#hubungkan">terhubung ke akun</a>; setiap
+    pemain satu suara dan boleh memilih dirinya sendiri. Pemain melihat voting yang belum diisi di halaman utamanya dan
+    di <em>Ringkasan</em> tally.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-home" "Alt" "Halaman utama pemain: Voting yang belum kamu isi, dengan tombol Pilih")}}
+  <p>Pemain memilih satu nama lalu tekan <strong>Kirim pilihan</strong>. Selama voting dibuka, pilihan bisa diganti.
+    Kalau ada beberapa voting terbuka, misalnya beberapa penghargaan sekaligus, pemain langsung dibawa ke voting
+    berikutnya yang belum diisi (<em>Voting 2 dari 3</em>), dan bisa <em>Lewati</em> yang belum mau diisi.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-vote" "Alt" "Halaman voting: daftar nominasi dengan pilihan pemain")}}
+  <p>Admin selalu melihat jumlah suara, siapa sudah memilih, dan pemain yang belum terhubung ke akun. Kalau ada alasan,
+    seorang pemain bisa dilarang memilih lewat <em>Ubah → Tidak boleh memilih</em>; suaranya yang sudah masuk dihapus.
+    <em>Belum memilih</em> menampilkan siapa yang belum mengisi, dan <strong>Salin pengingat</strong> menyalin pesan
+    berisi nama mereka dan tautan voting untuk ditempel di grup WhatsApp.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Kelola voting: siapa yang belum memilih, pengingat untuk grup WhatsApp, dan tombol Tutup voting")}}
+  <p>Voting ditutup otomatis pada waktunya, atau lewat <strong>Tutup voting</strong>. Setelah itu tidak ada yang bisa
+    memilih, dan hasil serta pemenangnya terlihat oleh semua. Kalau perlu, <strong>Buka lagi</strong>; suara yang sudah
+    masuk tetap ada. Mengarsipkan musim juga menutup votingnya.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-result" "Alt" "Hasil voting: pemenang dan jumlah suara tiap nominasi")}}
   <h3>Admin lain</h3>
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>
