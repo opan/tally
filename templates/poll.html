@@ -20,12 +20,12 @@
       <fieldset>
         <legend>{{if $d.MyVote}}{{.T "poll.change_legend"}}{{else}}{{.T "poll.pick_legend"}}{{end}}</legend>
         {{if gt (len $d.Choices) 12}}<input type="search" class="namefilter" data-filter="#votechoices" placeholder="{{.T "poll.filter"}}" aria-label="{{.T "poll.filter"}}">{{end}}
-        <div class="att-grid" id="votechoices">
+        <div class="att-grid{{if gt (len $d.Choices) 30}} compact{{end}}" id="votechoices">
           {{range $d.Choices}}<label class="att"><input type="radio" name="nominee" value="{{.ID}}" required{{if eq .ID $d.MyVote}} checked{{end}}><span>{{.Name}}{{if eq .ID $d.MeID}} <span class="muted small">({{$.T "poll.you"}})</span>{{end}}</span></label>
           {{end}}
         </div>
       </fieldset>
-      <div class="actions"><button type="submit" class="btn primary">{{if $d.MyVote}}{{.T "poll.change"}}{{else}}{{.T "poll.send"}}{{end}}</button></div>
+      <div class="actions voteactions"><button type="submit" class="btn primary">{{if $d.MyVote}}{{.T "poll.change"}}{{else}}{{.T "poll.send"}}{{end}}</button></div>
     </form>
     {{end}}
   {{else if and $p.Closed $d.MyVote}}
