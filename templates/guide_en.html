@@ -310,8 +310,9 @@
   <p>In <em>Settings → Admins</em>, type their username. They have to {{if .Aio}}log in to Tally{{else}}sign up{{end}}
     once first. Admins can manage players, seasons, and matches; only the owner can add or remove admins. The owner can also hand the tally to one of the admins with <strong>Make owner</strong>; the old owner stays on as an admin.</p>
   <h3>Who can see it</h3>
-  <p><strong>Anyone with the link</strong> (the default) or <strong>admins only</strong>. Players linked to an
-    account can open an admins-only tally too, without being able to change anything.</p>
+  <p><strong>Anyone with the link</strong> (the default) or <strong>admins and linked players</strong>. With the
+    second, nobody else can open the tally, including accounts not yet <a href="#hubungkan">linked to a player</a>.
+    Linked players can only look; they can't change anything.</p>
   {{template "gimg" (dict "P" $P "N" "visibility" "Alt" "Settings for name, description, and who can see the tally")}}
   <h3>Sharing the link</h3>
   <p>The link is at the bottom of <em>Overview</em>; tap <strong>Copy</strong> and send it to the group.</p>

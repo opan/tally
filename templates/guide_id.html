@@ -311,8 +311,9 @@
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>
   <h3>Siapa yang bisa melihat</h3>
-  <p><strong>Siapa saja yang punya tautan</strong> (bawaan) atau <strong>hanya admin</strong>. Pemain yang
-    terhubung ke akun juga bisa membuka tally hanya-admin, tanpa bisa mengubah apa pun.</p>
+  <p><strong>Siapa saja yang punya tautan</strong> (bawaan) atau <strong>admin dan pemain terhubung</strong>. Dengan
+    pilihan kedua, orang lain (termasuk akun yang belum <a href="#hubungkan">terhubung ke pemain</a>) tidak bisa membuka
+    tally ini. Pemain yang terhubung hanya bisa melihat, tanpa bisa mengubah apa pun.</p>
   {{template "gimg" (dict "P" $P "N" "visibility" "Alt" "Pengaturan nama, deskripsi, dan siapa yang bisa melihat")}}
   <h3>Membagikan tautan</h3>
   <p>Tautan ada di bagian bawah <em>Ringkasan</em>; tekan <strong>Salin</strong> lalu kirim ke grup.</p>
