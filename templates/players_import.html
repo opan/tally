@@ -14,6 +14,7 @@
     <li>{{.T "roster.rule_values"}}</li>
     <li>{{.T "roster.rule_match"}}</li>
   </ul>
+  <p class="small"><a class="btn small" href="/t/{{$t.Slug}}/players/import/sample" download>{{.T "roster.sample"}}</a> <span class="muted">{{.T "roster.sample_help"}}</span></p>
   <form method="post" action="/t/{{$t.Slug}}/players/import" enctype="multipart/form-data" class="stack">
     <label>{{.T "import.file"}}
       <input type="file" name="sheet" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>

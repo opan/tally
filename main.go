@@ -113,6 +113,7 @@ func main() {
 	mux.HandleFunc("POST /t/{slug}/players/bulk", app.handleBulkPlayers)
 	mux.HandleFunc("GET /t/{slug}/players/import", app.handleRosterImportForm)
 	mux.HandleFunc("POST /t/{slug}/players/import", app.handleRosterImportPreview)
+	mux.HandleFunc("GET /t/{slug}/players/import/sample", app.handleRosterSample)
 	mux.HandleFunc("POST /t/{slug}/players/import/confirm", app.handleRosterImportConfirm)
 	mux.HandleFunc("POST /t/{slug}/invites", app.handleSendInvite)
 	mux.HandleFunc("GET /t/{slug}/periods", app.handlePeriods)

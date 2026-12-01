@@ -838,5 +838,8 @@
   "poll.reminder": "Please vote in *%s*!",
   "poll.reminder_closes": "Closes %s, %s at %s WIB.",
   "poll.reminder_who": "Not voted yet:",
-  "poll.reminder_copy": "Copy reminder"
+  "poll.reminder_copy": "Copy reminder",
+  "roster.sample": "Download a sample file",
+  "roster.sample_help": "Fill it with your players, then upload it below.",
+  "roster.sample_file": "sample-players"
 }

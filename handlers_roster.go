@@ -169,6 +169,42 @@ func (a *App) handleRosterImportForm(w http.ResponseWriter, r *http.Request) {
 	a.renderRosterImport(w, r, rosterImportVM{tallyCtx: tc}, http.StatusOK)
 }
 
+// handleRosterSample downloads a member list to start from: the header row
+// in the page's language and three made-up players using the tally's levels.
+func (a *App) handleRosterSample(w http.ResponseWriter, r *http.Request) {
+	tc, _, ok := a.adminTally(w, r, "players")
+	if !ok {
+		return
+	}
+	levels, err := a.store.TallyLevels(r.Context(), tc.Tally.ID)
+	if err != nil {
+		internalError(w, "load levels", err)
+		return
+	}
+	level := func(i int) string {
+		if len(levels) == 0 {
+			return ""
+		}
+		return levels[min(i, len(levels)-1)]
+	}
+	m, f := tr(r, "gender.m_short"), tr(r, "gender.f_short")
+	member, guest := tr(r, "membership.member"), tr(r, "membership.guest")
+	data, err := writeXLSX(tr(r, "tab.players"), [][]string{
+		{tr(r, "roster.col.name"), tr(r, "roster.col.level"), tr(r, "roster.col.gender"), tr(r, "roster.col.status")},
+		{"Jacque Oui", level(0), m, member},
+		{"Tante Smash", level(1), f, member},
+		{"Si Lob", "", m, guest},
+	})
+	if err != nil {
+		internalError(w, "roster sample", err)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	h.Set("Content-Disposition", `attachment; filename="`+tc.Tally.Slug+"-"+tr(r, "roster.sample_file")+`.xlsx"`)
+	_, _ = w.Write(data)
+}
+
 // handleRosterImportPreview reads the uploaded member list and shows what the
 // import will add and change.
 func (a *App) handleRosterImportPreview(w http.ResponseWriter, r *http.Request) {

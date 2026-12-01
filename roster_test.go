@@ -290,6 +290,22 @@ func TestPlayerFindBulkImport(t *testing.T) {
 	if w := do(owner, "GET", "/", app.handleRosterImportForm, nil, nil, ""); w.Code != 200 || !strings.Contains(html.UnescapeString(w.Body.String()), "A+, A, B+, B, C") {
 		t.Errorf("import form: %d", w.Code)
 	}
+	// The sample file reads back cleanly: header plus three players, nothing skipped.
+	if w := do(member, "GET", "/", app.handleRosterSample, nil, nil, ""); w.Code != http.StatusNotFound {
+		t.Errorf("a member downloading the sample: %d", w.Code)
+	}
+	sample := do(owner, "GET", "/", app.handleRosterSample, nil, nil, "")
+	if sample.Code != 200 || !strings.Contains(sample.Header().Get("Content-Disposition"), `filename="club-contoh-pemain.xlsx"`) {
+		t.Errorf("sample: %d %s", sample.Code, sample.Header().Get("Content-Disposition"))
+	}
+	g, err := readFirstSheet(sample.Body.Bytes())
+	if err != nil {
+		t.Fatalf("reading the sample: %v", err)
+	}
+	if pr := parseRosterSheet(g, []string{"A+", "A", "B+", "B", "C"}); pr.Err != "" || len(pr.Rows) != 3 || len(pr.Skipped) != 0 || len(pr.Columns) != 4 ||
+		pr.Rows[0].Name != "Jacque Oui" || pr.Rows[0].Level != "A+" || pr.Rows[1].Gender != GenderFemale || pr.Rows[2].Membership != Guest {
+		t.Errorf("sample parsed: %+v", pr)
+	}
 	if w := upload(owner, []byte("not a sheet")); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("not an xlsx: %d", w.Code)
 	}
