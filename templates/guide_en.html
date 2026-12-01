@@ -255,6 +255,26 @@
     {{.Data.InviteDays}} days. Once the player accepts, their row shows <em>Linked: @username</em>; until then,
     <em>Invited</em>. Cancel an invite or unlink the account under <em>Edit</em>. Only admins see players' usernames.</p>
   {{template "gimg" (dict "P" $P "N" "link-invite" "Alt" "The Link to an account form: player name and account username")}}
+  <h3 id="voting">Polls</h3>
+  <p>For end-of-season awards, such as <em>Player of the season</em>. Open the season in <em>Seasons</em> and tap
+    <strong>New poll</strong>. Enter a title and a description. <em>Nominees</em> already lists everyone who played in
+    that season; untick anyone who isn't nominated. Also choose whether the <em>results</em> stay hidden until the poll
+    closes (the default) or show from the start, whether <em>who voted for whom</em> is for admins only (the default) or
+    for everyone, and, if you like, a time it <em>closes automatically</em> (WIB). Leave that empty to close it yourself.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-new" "Alt" "The New poll form: title, description, nominees, results and closing time")}}
+  <p>The poll is saved as a draft only admins can see. Tap <strong>Open poll</strong>, then copy its link to the group.
+    Active players who are <a href="#hubungkan">linked to an account</a> can vote, one vote each, and they may vote for
+    themselves. Players see polls waiting for their vote on their home page and on the tally's <em>Overview</em>.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-home" "Alt" "A player's home page: Polls waiting for your vote, with a Vote button")}}
+  <p>A player picks one name and taps <strong>Send vote</strong>. They can change it while the poll is open.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-vote" "Alt" "The poll page: the nominees with the player's pick")}}
+  <p>Admins always see the count, who has voted, and the players who aren't linked to an account yet. When there's a
+    reason, a player can be kept from voting under <em>Edit → Can't vote</em>; a vote they already cast is removed.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-manage" "Alt" "Manage poll: how many players have voted, the link and Close poll")}}
+  <p>A poll closes by itself at its time, or with <strong>Close poll</strong>. After that nobody can vote, and everyone
+    can see the result and the winner. <strong>Reopen</strong> it if needed; votes already cast are kept. Archiving a
+    season also closes its polls.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-result" "Alt" "A poll's result: the winner and each nominee's votes")}}
   <h3>Other admins</h3>
   <p>In <em>Settings → Admins</em>, type their username. They have to {{if .Aio}}log in to Tally{{else}}sign up{{end}}
     once first. Admins can manage players, seasons, and matches; only the owner can add or remove admins. The owner can also hand the tally to one of the admins with <strong>Make owner</strong>; the old owner stays on as an admin.</p>

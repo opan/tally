@@ -1,6 +1,6 @@
 # RFC-010: Voting per season
 
-- **Status:** Draft, for review. §9 answered 2026-12-01.
+- **Status:** Accepted (opan, 2026-12-01, PR #41). PR 1 in review.
 - **Author:** opan
 - **Created:** 2026-12-01
 - **Scope:** every tally, both login modes
@@ -281,7 +281,39 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 ## 10. Plan
 
 - [x] This RFC, with the answers to §9.
-- [ ] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
-      time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests.
+- [x] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
+      time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests (§11).
 - [ ] PR 2: the winner poster (§4.6), with its guide section.
 - [ ] Later, if asked: polls outside a season.
+
+## 11. As built (PR 1)
+
+What shipped matches §4 to §7, with these differences:
+
+- **Where players find polls.** The season page (`/periods/{id}`) is for admins only, so players
+  see the **Voting** card on **Ringkasan**, for the season it shows. Admins also get the card,
+  with **Buat voting**, on the season page. The card lists drafts to admins only.
+- **"Played in the season"** means points in the season or being ticked present at one of its
+  play days.
+- **At least two nominees.** A poll with one nominee is refused.
+- **Public votes follow the count.** When *Semua yang bisa melihat musim ini* is on but the
+  result is still hidden, who voted for whom stays hidden too, since it would give the count
+  away. It shows once the count does.
+- **The vote form lists nominees by name,** never by votes, so its order doesn't hint at a
+  hidden result.
+- **Closing by time.** `SettlePolls` stores polls past their time as closed whenever a tally's
+  polls are read (Ringkasan, the season page, a poll page), with `closed_at = closes_at`. A
+  vote checks the time inside its own transaction, so it's refused even if nothing has
+  settled the poll yet. The home page leaves out polls past their time.
+- **Nominees with votes** show ticked and locked in the edit form; the store also refuses to
+  drop them.
+- **Blocking a voter who voted** is explained in the form's help text rather than a separate
+  question; the removed votes are in the audit log and the notice says how many.
+- **Archived seasons:** archiving closes the season's open polls; new polls and reopening are
+  refused until the season is unarchived.
+- **Routes:** creating posts to `/periods/{id}/polls/new`; opening, closing and reopening post
+  to `/polls/{pid}/status`; deleting posts to `/polls/{pid}/delete`.
+- **Metrics:** `tally.polls{action=created|opened|closed|closed_auto|reopened|deleted}` and
+  `tally.poll_votes{action=cast|changed}`.
+- **Guide:** a **Voting** section in ID and EN, after *Menghubungkan pemain ke akun*, with five
+  screenshots (`poll-new`, `poll-home`, `poll-vote`, `poll-manage`, `poll-result`).

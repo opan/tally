@@ -123,7 +123,7 @@ given round. Movement arrow = rank after round N vs rank after round N‑1.
 | PAY | Iuran: a fee per play day, payments recorded one by one (Tunai, Transfer, Gratis), history for everyone | RFC-004 (PR #28); phase 1 built 2026-11-15 (#32); phase 2 (cashflow link) on hold since 2026-11-19 |
 | MENU | Tally menu for admins: left sidebar from 900px; below that a bottom bar (Ringkasan, Main, Musim, Pemain) with Lainnya for Iuran, Setelan and Panduan (RFC-005 step 3, first PR: same pages, no new features) | built 2026-11-15, PR #34 |
 | MENUS | Club menus: Mabar, Events, Database, Turnamen, Sparing, in eight steps | [RFC-005](docs/rfc/RFC-005-club-menus.md), plan for review 2026-11-14; step 1 Iuran (#32), step 2 Database = RFC-006 (#36, PR 1 #37), step 3 menu (#34) |
-| VOTE | Voting per season: admins make polls (e.g. best player), linked players vote once each, results hidden until closed unless the admin shows them live | [RFC-010](docs/rfc/RFC-010-voting.md), for review 2026-12-01 with all questions answered; also a closing time, blocked voters and a winner poster (Deck 368) |
+| VOTE | Voting per season: admins make polls (e.g. best player), linked players vote once each, results hidden until closed unless the admin shows them live | [RFC-010](docs/rfc/RFC-010-voting.md) accepted 2026-12-01 (#41); PR 1 (polls, voting, closing time, blocked voters, guide) in review; PR 2 winner poster next (Deck 368) |
 
 ## P1 notes (2026-10-13)
 

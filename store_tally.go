@@ -644,6 +644,13 @@ func (s *Store) SetPeriodArchived(ctx context.Context, tallyID, actorID, periodI
 		if !archived {
 			action = "unarchive"
 		}
+		if archived { // RFC-010: an archived season's open polls close
+			if _, err := tx.Exec(ctx,
+				`UPDATE polls SET status = 'closed', closed_at = LEAST(now(), coalesce(closes_at, now()))
+				 WHERE period_id = $1 AND status = 'open'`, periodID); err != nil {
+				return err
+			}
+		}
 		return audit(ctx, tx, tallyID, actorID, action, "period", periodID, nil, map[string]string{"name": name})
 	})
 }

@@ -155,7 +155,7 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await go(T + '/periods');
     await shot(lang, 'season', page.locator('main section.card').last());
     await submit('.periodrow a strong');
-    await shot(lang, 'season-weeks', page.locator('main section.card').nth(1));
+    await shot(lang, 'season-weeks', page.locator('main section.card:has(.weeks)').first());
 
     await go(page.url() + '/import');
     await page.setInputFiles('input[name=sheet]', SHEET);
@@ -247,6 +247,40 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await shot(lang, 'invite', page.locator('.invite'));
     await submit('.invite button.primary');
     await shot(lang, 'mine', page.locator('ul.cards'));
+    const player = page;
+
+    // Voting (RFC-010) while Prabski is linked: the admin's form, the
+    // player's home page and vote, the admin's count, then the result.
+    page = admin;
+    await go(T + '/periods');
+    await submit('.periodrow a strong');
+    const seasonURL = page.url();
+    await go(seasonURL + '/polls/new');
+    const week = new Date(Date.now() + 7 * 864e5);
+    const closes = `${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, '0')}-${String(week.getDate()).padStart(2, '0')}T21:00`;
+    await page.fill('input[name=title]', lang === 'id' ? 'Pemain terbaik musim ini' : 'Player of the season');
+    await page.fill('textarea[name=description]', lang === 'id' ? 'Pilih yang paling rajin datang dan mainnya bagus' : 'Pick the one who came most often and played well');
+    await page.fill('input[name=closes_at]', closes);
+    await page.locator('main h1, main h2').first().click();
+    await shot(lang, 'poll-new', page.locator('main section.card'));
+    await submit('form.pollform button[type=submit]');
+    const pollURL = page.url().split('?')[0];
+    await post(pollURL + '/status', { action: 'open' });
+    page = player;
+    await go(`${B}/`);
+    await shot(lang, 'poll-home', page.locator('#voting'));
+    await go(pollURL);
+    await page.check('form.voteform label.att:has-text("Bahlul") input');
+    await submit('form.voteform button[type=submit]');
+    await shot(lang, 'poll-vote', page.locator('section.card.poll'));
+    page = admin;
+    await go(pollURL);
+    await shot(lang, 'poll-manage', page.locator('main section.card').last());
+    await post(pollURL + '/status', { action: 'close' });
+    await go(pollURL);
+    await shot(lang, 'poll-result', page.locator('section.card:has(.pollresult)'));
+    await post(pollURL + '/delete', {});
+    page = player;
     await pctx.close();
     // Unlink again, so the next language starts from the same state.
     page = admin;

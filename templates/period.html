@@ -28,6 +28,9 @@
   </div>{{end}}
 </section>
 
+{{if not $d.Admin}}{{$new := ""}}{{if not $p.Archived}}{{$new = print "/t/" $t.Slug "/periods/" $p.ID "/polls/new"}}{{end}}
+{{template "pollcard" (dict "P" $ "Polls" $d.Polls "New" $new)}}{{end}}
+
 {{range $d.Months}}
 <section class="card">
   <h2>{{$.MonthYear .Month}}</h2>

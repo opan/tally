@@ -1,0 +1,103 @@
+{{define "title"}}{{.Data.Poll.Title}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$t := .Data.Tally}}{{$d := .Data}}{{$p := $d.Poll}}
+<p class="small"><a href="{{$d.SeasonURL}}">&larr; {{$d.Period.Name}}</a></p>
+
+<section class="card poll">
+  <div class="cardhead">
+    <h2>{{$p.Title}}</h2>
+    {{template "pollbadge" (dict "P" $ "Poll" $p)}}
+  </div>
+  {{if $p.Description}}<p class="pdesc">{{$p.Description}}</p>{{end}}
+  <p class="muted small">{{template "polltime" (dict "P" $ "Poll" $p)}}</p>
+
+  {{if $p.Open}}
+    {{if $d.Cant}}
+    <p class="alert info">{{if eq $d.Cant "login"}}{{.T "poll.cant_login"}} <a href="/login?next={{$.Path}}">{{.T "nav.login"}}</a>{{else if eq $d.Cant "link"}}{{.T "poll.cant_link"}}{{else}}{{.T "poll.cant_blocked"}}{{end}}</p>
+    {{else}}
+    <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/vote" class="stack voteform">
+      <fieldset>
+        <legend>{{if $d.MyVote}}{{.T "poll.change_legend"}}{{else}}{{.T "poll.pick_legend"}}{{end}}</legend>
+        <div class="att-grid">
+          {{range $d.Choices}}<label class="att"><input type="radio" name="nominee" value="{{.ID}}" required{{if eq .ID $d.MyVote}} checked{{end}}><span>{{.Name}}{{if eq .ID $d.MeID}} <span class="muted small">({{$.T "poll.you"}})</span>{{end}}</span></label>
+          {{end}}
+        </div>
+      </fieldset>
+      <div class="actions"><button type="submit" class="btn primary">{{if $d.MyVote}}{{.T "poll.change"}}{{else}}{{.T "poll.send"}}{{end}}</button></div>
+    </form>
+    {{end}}
+  {{else if and $p.Closed $d.MyVote}}
+    {{range $d.Nominees}}{{if eq .ID $d.MyVote}}<p class="small">{{$.T "poll.your_vote" .Name}}</p>{{end}}{{end}}
+  {{end}}
+</section>
+
+{{if $d.ShowCount}}
+<section class="card">
+  <div class="cardhead"><h2>{{if $p.Closed}}{{.T "poll.result"}}{{else}}{{.T "poll.count"}}{{end}}</h2><span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.Total 1) "one") "n")) $d.Total}}</span></div>
+  {{if $d.Winners}}<p class="pwinner"><span class="eyebrow">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</span><strong>{{range $i, $w := $d.Winners}}{{if $i}}, {{end}}{{$w}}{{end}}</strong> <span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.WinVotes 1) "one") "n")) $d.WinVotes}}</span></p>{{end}}
+  {{if not $p.Closed}}{{if $p.Open}}<p class="muted small">{{if $p.LiveResults}}{{.T "poll.live_note"}}{{else}}{{.T "poll.admin_count_note"}}{{end}}</p>{{end}}{{end}}
+  {{$top := 0}}{{with $d.Nominees}}{{$top = (index . 0).Votes}}{{end}}
+  <ol class="pollresult">
+    {{range $d.Nominees}}<li{{if and $p.Closed .Votes (eq .Rank 1)}} class="win"{{end}}>
+      <span class="prank">{{.Rank}}</span><span class="pname">{{.Name}}</span>
+      <progress max="{{if $top}}{{$top}}{{else}}1{{end}}" value="{{.Votes}}" aria-hidden="true"></progress>
+      <span class="num">{{.Votes}}</span>
+    </li>
+    {{end}}
+  </ol>
+</section>
+{{else if $p.Open}}
+<section class="card"><p class="muted small">{{.T "poll.hidden_note"}}</p></section>
+{{end}}
+
+{{if and $d.ShowVotes $d.Votes}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "poll.who_voted"}}</h2><span class="muted small">{{if $p.PublicVotes}}{{.T "poll.votes_public"}}{{else}}{{.T "poll.votes_admin"}}{{end}}</span></div>
+  <ul class="rows">
+    {{range $d.Votes}}<li class="prow"><span class="pname">{{.VoterName}}</span><span class="muted">&rarr; {{.NomineeName}}</span></li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if $d.IsAdmin}}
+<section class="card">
+  <h2>{{.T "poll.manage"}}</h2>
+  {{if not $p.Draft}}<p>{{.T "poll.turnout" $d.Total $d.Voters}}</p>{{end}}
+  {{if $d.Unlinked}}
+  <p class="muted small">{{.T "poll.unlinked" (len $d.Unlinked)}} <a href="/t/{{$t.Slug}}/players#hubungkan">{{.T "poll.unlinked_link"}}</a></p>
+  <details class="small"><summary>{{.T "poll.unlinked_show"}}</summary><p class="muted">{{range $i, $n := $d.Unlinked}}{{if $i}}, {{end}}{{$n}}{{end}}</p></details>
+  {{end}}
+  {{if $d.Blocked}}<p class="muted small">{{.T "poll.blocked_list"}} {{range $i, $b := $d.Blocked}}{{if $i}}, {{end}}{{$b.Name}}{{end}}</p>{{end}}
+  {{if $p.Open}}
+  <div class="copyrow">
+    <input type="text" id="pollUrl" value="{{$d.ShareURL}}" readonly aria-label="{{.T "poll.share"}}">
+    <button type="button" class="btn small" data-copy="#pollUrl" data-done="{{.T "share.copied"}}">{{.T "share.copy"}}</button>
+  </div>
+  {{end}}
+  <div class="actions">
+    {{if $p.Draft}}
+    <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/status"><input type="hidden" name="action" value="open"><button type="submit" class="btn primary">{{.T "poll.open"}}</button></form>
+    {{else if $p.Open}}
+    <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/status" data-confirm="{{.T "poll.close_confirm"}}"><input type="hidden" name="action" value="close"><button type="submit" class="btn">{{.T "poll.close"}}</button></form>
+    {{end}}
+    <a class="btn ghost" href="/t/{{$t.Slug}}/polls/{{$p.ID}}/edit">{{.T "common.edit"}}</a>
+    <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/delete" data-confirm="{{.T "poll.delete_confirm" $p.Title}}"><button type="submit" class="btn danger">{{.T "common.delete"}}</button></form>
+  </div>
+  {{if and $p.Closed (not $d.Period.Archived)}}
+  <details class="reopen">
+    <summary>{{.T "poll.reopen"}}</summary>
+    <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/status" class="stack">
+      <input type="hidden" name="action" value="reopen">
+      <label>{{.T "poll.closes_at"}} <span class="muted hint">{{.T "common.optional"}}</span>
+        <input type="datetime-local" name="closes_at">
+      </label>
+      <p class="muted small">{{.T "poll.reopen_help"}}</p>
+      <div class="actions"><button type="submit" class="btn">{{.T "poll.reopen"}}</button></div>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}
+{{end}}

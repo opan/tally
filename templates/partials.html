@@ -285,3 +285,31 @@
   {{end}}
 </ul>
 {{end}}
+
+{{/* pollbadge: dict P (page) Poll: a poll's status (RFC-010) */}}
+{{define "pollbadge"}}{{if .Poll.Draft}}<span class="badge ended">{{.P.T "poll.status_draft"}}</span>{{else if .Poll.Open}}<span class="badge gold">{{.P.T "poll.status_open"}}</span>{{else}}<span class="badge">{{.P.T "poll.status_closed"}}</span>{{end}}{{end}}
+
+{{/* polltime: dict P (page) Poll: when a poll closes or closed */}}
+{{define "polltime"}}{{$P := .P}}{{with .Poll}}{{if .Closed}}{{with .ClosedAt}}{{$P.T "poll.closed_at" ($P.Weekday .) ($P.DayMonth .) ($P.Clock .)}}{{end}}{{else if .ClosesAt}}{{with .ClosesAt}}{{$P.T "poll.closes" ($P.Weekday .) ($P.DayMonth .) ($P.Clock .)}}{{end}}{{else if .Open}}{{$P.T "poll.closes_manual"}}{{else}}{{$P.T "poll.draft_note"}}{{end}}{{end}}{{end}}
+
+{{/* pollcard: dict P (page) Polls ([]PollSummary) New (a "Buat voting" href, or ""): a season's polls (RFC-010) */}}
+{{define "pollcard"}}{{$P := .P}}{{$slug := $P.Data.Tally.Slug}}
+{{if or .Polls .New}}
+<section class="card" id="voting">
+  <div class="cardhead"><h2>{{$P.T "poll.card_title"}}</h2>{{with .New}}<a class="btn small" href="{{.}}">{{$P.T "poll.new"}}</a>{{end}}</div>
+  {{if .Polls}}
+  <ul class="rows polls">
+    {{range .Polls}}<li class="prow">
+      <span class="pname"><a href="/t/{{$slug}}/polls/{{.ID}}"><strong>{{.Title}}</strong></a> {{template "pollbadge" (dict "P" $P "Poll" .Poll)}}
+        <span class="muted small pmeta">{{if and .Closed .Winners}}{{if gt (len .Winners) 1}}{{$P.T "poll.winners_tie"}}{{else}}{{$P.T "poll.winner"}}{{end}}: {{range $i, $w := .Winners}}{{if $i}}, {{end}}{{$w}}{{end}}{{else}}{{template "polltime" (dict "P" $P "Poll" .Poll)}}{{end}}</span>
+      </span>
+      {{if .Open}}<a class="btn small primary" href="/t/{{$slug}}/polls/{{.ID}}">{{$P.T "poll.vote"}}</a>{{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted small">{{$P.T "poll.none"}}</p>
+  {{end}}
+</section>
+{{end}}
+{{end}}

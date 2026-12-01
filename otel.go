@@ -40,6 +40,8 @@ var (
 	sheetImports metric.Int64Counter
 	payments     metric.Int64Counter // {method: cash|transfer|free}
 	payEvents    metric.Int64Counter // {action: fee_set|undone}
+	pollEvents   metric.Int64Counter // {action: created|opened|closed|closed_auto|reopened|deleted}
+	pollVotes    metric.Int64Counter // {action: cast|changed}
 )
 
 // initOTel wires up OTLP metric export (push) to the collector. Endpoint,
@@ -105,6 +107,8 @@ func initOTel(ctx context.Context) (shutdown func(context.Context) error, enable
 		{&sheetImports, "tally.sheet_imports", "Points sheets imported into a season."},
 		{&payments, "tally.payments", "Iuran payments recorded (RFC-004), by method."},
 		{&payEvents, "tally.payment.events", "Iuran changes other than recording a payment: a play day's fee set or changed, a payment undone."},
+		{&pollEvents, "tally.polls", "Season polls (RFC-010) created, opened, closed by hand or at their closing time, reopened or deleted."},
+		{&pollVotes, "tally.poll_votes", "Votes cast in season polls, and votes changed. Counts only, never who voted for whom."},
 		{&adminChecks, "tally.admin.checks", "Site admin page requests, by the result of asking all-in-one."},
 	}
 	for _, c := range counters {
@@ -206,6 +210,19 @@ func recordPayment(ctx context.Context, method string) {
 
 func recordPaymentEvent(ctx context.Context, action string) {
 	add(ctx, payEvents, 1, attribute.String("action", action))
+}
+
+// recordPollEvent counts a poll change; n defaults to 1.
+func recordPollEvent(ctx context.Context, action string, n ...int) {
+	c := 1
+	if len(n) > 0 {
+		c = n[0]
+	}
+	add(ctx, pollEvents, c, attribute.String("action", action))
+}
+
+func recordPollVote(ctx context.Context, action string) {
+	add(ctx, pollVotes, 1, attribute.String("action", action))
 }
 
 // registerBusinessMetrics adds gauges sampled from the database on each export

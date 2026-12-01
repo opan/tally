@@ -1,0 +1,72 @@
+{{define "title"}}{{if .Data.Poll}}{{.T "poll.edit_title"}}{{else}}{{.T "poll.new_title"}}{{end}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$t := .Data.Tally}}{{$d := .Data}}{{$f := $d.Form}}
+<p class="small">{{if $d.Poll}}<a href="/t/{{$t.Slug}}/polls/{{$d.Poll.ID}}">&larr; {{$d.Poll.Title}}</a>{{else}}<a href="/t/{{$t.Slug}}/periods/{{$d.Period.ID}}">&larr; {{$d.Period.Name}}</a>{{end}}</p>
+
+<section class="card">
+  <h2>{{if $d.Poll}}{{.T "poll.edit_title"}}{{else}}{{.T "poll.new_title"}}{{end}}</h2>
+  <p class="muted small">{{.T "poll.form_season" $d.Period.Name}}</p>
+  <form method="post" action="{{if $d.Poll}}/t/{{$t.Slug}}/polls/{{$d.Poll.ID}}/edit{{else}}/t/{{$t.Slug}}/periods/{{$d.Period.ID}}/polls/new{{end}}" class="stack pollform">
+    {{if not $d.Poll}}<input type="hidden" name="form_token" value="{{formToken}}">{{end}}
+    <label>{{.T "poll.title_label"}}
+      <input type="text" name="title" value="{{$f.Title}}" maxlength="80" required placeholder="{{.T "poll.title_placeholder"}}">
+    </label>
+    <label>{{.T "poll.desc_label"}} <span class="muted hint">{{.T "common.optional"}}</span>
+      <textarea name="description" rows="2" maxlength="500" placeholder="{{.T "poll.desc_placeholder"}}">{{$f.Desc}}</textarea>
+    </label>
+
+    <fieldset class="attendance">
+      <legend>{{.T "poll.nominees"}}</legend>
+      {{if $d.Season}}
+      <p class="muted small">{{.T "poll.nominees_help"}}</p>
+      <div class="att-tools"><button type="button" class="linkbtn small" data-check-all="nominee">{{.T "play.select_all"}}</button> &middot; <button type="button" class="linkbtn small" data-check-none="nominee">{{.T "play.select_none"}}</button></div>
+      <div class="att-grid">
+        {{range $d.Season}}{{if and $d.Voted (index $d.Voted .ID)}}
+        <label class="att locked" title="{{$.T "poll.nominee_voted"}}"><input type="checkbox" checked disabled><input type="hidden" name="nominee" value="{{.ID}}"><span>{{.Name}} <span class="muted small">({{$.T "poll.has_votes"}})</span></span></label>
+        {{else}}
+        <label class="att"><input type="checkbox" name="nominee" value="{{.ID}}"{{if index $f.Nominees .ID}} checked{{end}}><span>{{.Name}}</span></label>
+        {{end}}{{end}}
+      </div>
+      {{else}}
+      <p class="alert info">{{.T "poll.no_season_players"}}</p>
+      {{end}}
+    </fieldset>
+
+    <fieldset>
+      <legend>{{.T "poll.results_label"}}</legend>
+      <label class="choice"><input type="radio" name="live_results" value="0"{{if not $f.Live}} checked{{end}}><span><strong>{{.T "poll.results_hidden"}}</strong><span class="muted small">{{.T "poll.results_hidden_help"}}</span></span></label>
+      <label class="choice"><input type="radio" name="live_results" value="1"{{if $f.Live}} checked{{end}}><span><strong>{{.T "poll.results_live"}}</strong><span class="muted small">{{.T "poll.results_live_help"}}</span></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{.T "poll.votes_label"}}</legend>
+      <label class="choice"><input type="radio" name="public_votes" value="0"{{if not $f.Public}} checked{{end}}><span><strong>{{.T "poll.votes_admin_only"}}</strong><span class="muted small">{{.T "poll.votes_admin_only_help"}}</span></span></label>
+      <label class="choice"><input type="radio" name="public_votes" value="1"{{if $f.Public}} checked{{end}}><span><strong>{{.T "poll.votes_everyone"}}</strong><span class="muted small">{{if eq $t.Visibility "private"}}{{.T "poll.votes_everyone_private"}}{{else}}{{.T "poll.votes_everyone_link"}}{{end}}</span></span></label>
+    </fieldset>
+
+    {{if or (not $d.Poll) (not $d.Poll.Closed)}}
+    <label>{{.T "poll.closes_at"}} <span class="muted hint">{{.T "common.optional"}}</span>
+      <input type="datetime-local" name="closes_at" value="{{$f.ClosesAt}}">
+    </label>
+    <p class="muted small">{{.T "poll.closes_help"}}</p>
+    {{else}}
+    <p class="muted small">{{.T "poll.closes_closed"}}</p>
+    {{end}}
+
+    <details class="blockvoters"{{if $f.Blocked}} open{{end}}>
+      <summary>{{.T "poll.blocked_label"}}{{with $f.Blocked}} ({{len .}}){{end}}</summary>
+      <p class="muted small">{{.T "poll.blocked_help"}}</p>
+      <div class="att-grid">
+        {{range $d.Players}}<label class="att"><input type="checkbox" name="blocked" value="{{.ID}}"{{if index $f.Blocked .ID}} checked{{end}}><span>{{.Name}}</span></label>
+        {{end}}
+      </div>
+    </details>
+
+    <div class="actions">
+      <button type="submit" class="btn primary"{{if $d.Poll}}{{end}}>{{if $d.Poll}}{{.T "common.save"}}{{else}}{{.T "poll.create"}}{{end}}</button>
+      <a class="btn ghost" href="{{if $d.Poll}}/t/{{$t.Slug}}/polls/{{$d.Poll.ID}}{{else}}/t/{{$t.Slug}}/periods/{{$d.Period.ID}}{{end}}">{{.T "common.cancel"}}</a>
+    </div>
+  </form>
+</section>
+{{end}}
