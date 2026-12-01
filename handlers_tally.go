@@ -262,12 +262,12 @@ var okNotices = map[string]bool{
 	"invite_sent": true, "invite_cancelled": true, "player_unlinked": true,
 	"invite_accept": true, "invite_decline": true, "invite_mute": true, "unmuted": true, "link_removed": true,
 	"fee_saved": true, "payment_saved": true, "payment_undone": true,
-	"player_saved": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
+	"player_saved": true, "players_saved": true, "players_imported": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
 	"round_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
 }
 
 // countNotices say how many players a change touched when ?n= is set.
-var countNotices = map[string]bool{"level_renamed": true, "level_deleted": true}
+var countNotices = map[string]bool{"level_renamed": true, "level_deleted": true, "players_saved": true, "players_imported": true}
 
 func okNotice(r *http.Request) string {
 	q := r.URL.Query()
@@ -418,6 +418,14 @@ type playersVM struct {
 	JustCreated bool
 	Levels      []string // the tally's level scale; nil hides the level picker
 
+	// RFC-006 PR 2: search, filters and the bulk bar.
+	Filter      playerFilter
+	QS          string // the filter as "?q=…" for form actions, or ""
+	Total       int    // players before filtering
+	Selected    map[string]bool
+	FBulkLevel  string
+	FBulkStatus string
+
 	// RFC-002: linking players to accounts.
 	Links       map[string]PlayerLink // by player id
 	LinkNames   []string              // players the invite form suggests: no account yet
@@ -433,7 +441,8 @@ func (a *App) renderPlayers(w http.ResponseWriter, r *http.Request, vm playersVM
 		internalError(w, "list players", err)
 		return
 	}
-	vm.Players = players
+	vm.Filter = readPlayerFilter(r)
+	vm.QS, vm.Total = vm.Filter.Query(), len(players)
 	if vm.Levels, err = a.store.TallyLevels(r.Context(), vm.Tally.ID); err != nil {
 		internalError(w, "tally levels", err)
 		return
@@ -448,6 +457,9 @@ func (a *App) renderPlayers(w http.ResponseWriter, r *http.Request, vm playersVM
 		}
 		if l, ok := vm.Links[p.ID]; !ok || !l.Linked {
 			vm.LinkNames = append(vm.LinkNames, p.Name)
+		}
+		if vm.Filter.match(p) {
+			vm.Players = append(vm.Players, p)
 		}
 	}
 	ttl, _ := a.inviteLimits()
@@ -530,17 +542,19 @@ func (a *App) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	limitBody(w, r, maxFormBytes)
-	ctx, id, back := r.Context(), r.PathValue("id"), tallyPath(tc.Tally, "/players")
+	ctx, id, back := r.Context(), r.PathValue("id"), playersBack(tc, r)
 	fail := func(key string, args ...any) {
 		tc.Err = tr(r, key, args...)
 		a.renderPlayers(w, r, playersVM{tallyCtx: tc}, http.StatusUnprocessableEntity)
 	}
 
+	// Form actions carry the page's filter in the URL (?level=…), so the
+	// form's own fields are read from the body only.
 	var err error
 	var okKey string
-	switch r.FormValue("action") {
+	switch r.PostFormValue("action") {
 	case "rename":
-		name := strings.Join(strings.Fields(r.FormValue("name")), " ")
+		name := strings.Join(strings.Fields(r.PostFormValue("name")), " ")
 		if name == "" {
 			fail("err.players_required")
 			return
@@ -552,7 +566,7 @@ func (a *App) handlePlayerAction(w http.ResponseWriter, r *http.Request) {
 		err, okKey = a.store.RenameParticipant(ctx, tc.Tally.ID, u.ID, id, name), "player_renamed"
 	case "profile":
 		err, okKey = a.store.SetParticipantProfile(ctx, tc.Tally.ID, u.ID, id, Profile{
-			Level: r.FormValue("level"), Gender: r.FormValue("gender"), Membership: r.FormValue("membership"),
+			Level: r.PostFormValue("level"), Gender: r.PostFormValue("gender"), Membership: r.PostFormValue("membership"),
 		}), "player_saved"
 	case "activate":
 		err, okKey = a.store.SetParticipantActive(ctx, tc.Tally.ID, u.ID, id, true), "player_activated"

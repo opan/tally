@@ -10,6 +10,7 @@ const path = require('path');
 const B = process.argv[3] || 'http://localhost:8095';
 const OUT = path.join(__dirname, '..', 'static', 'guide');
 const SHEET = path.join(__dirname, 'guide-sheet.xlsx');
+const ROSTER = path.join(__dirname, 'guide-roster.xlsx'); // member list for the Pemain import
 const SLUG = 'badminton-sampai-pingsan';
 const T = `${B}/t/${SLUG}`;
 const NAMES = ['Jacque Oui', 'Prabski', 'Bahlul', 'Mas Gembul', 'Tante Smash', 'Om Netting',
@@ -151,6 +152,25 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     const first = page.locator('main section.card').nth(1).locator('li.prow').first();
     await first.locator('details.pmenu').evaluate(d => d.open = true);
     await shot(lang, 'player-edit', first);
+    // Filtered to guests, two ticked, the bulk bar filled in (not saved).
+    await go(T + '/players?status=guest');
+    const list = page.locator('#daftar');
+    await list.locator('input.pick').nth(0).check();
+    await list.locator('input.pick').nth(1).check();
+    await list.locator('#bulk select[name=level]').selectOption('B');
+    await list.locator('#bulk select[name=membership]').selectOption('member');
+    await shot(lang, 'player-bulk', list);
+    // The member list import's preview (not confirmed).
+    await go(T + '/players/import');
+    await page.setInputFiles('input[name=sheet]', ROSTER);
+    await submit('form[enctype] button[type=submit]');
+    await page.evaluate(() => document.querySelector('.menubar')?.style.setProperty('display', 'none'));
+    const rosterClip = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('main section.card')];
+      const a = cards[0].getBoundingClientRect(), b = cards[cards.length - 1].getBoundingClientRect();
+      return { x: a.left, y: a.top + window.scrollY, width: a.width, height: b.bottom - a.top };
+    });
+    await page.screenshot({ path: path.join(OUT, lang, 'roster-import.jpg'), type: 'jpeg', quality: 72, clip: rosterClip, fullPage: true });
 
     await go(T + '/periods');
     await shot(lang, 'season', page.locator('main section.card').last());
