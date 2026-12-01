@@ -65,7 +65,7 @@ Answers to §9, also 2026-12-01:
 
 - A player can vote only after an admin has linked their name to their account (Pemain →
   *Hubungkan ke akun*, RFC-002). Most players aren't linked yet, so the poll page shows the
-  admins which nominees can't vote yet, with a link to Pemain to invite them.
+  admins which active players can't vote yet, with a link to Pemain to invite them.
 - A tally in local login mode (no aio) has accounts too, so this works there as well.
 - Admins who aren't linked to a player can't vote. An admin who also plays links their own
   account to their player like everyone else.
@@ -121,7 +121,7 @@ An open poll with a closing time shows it: "Ditutup Sabtu, 20 Des 21.00 WIB".
 - The closing time can be changed or removed while the poll is open.
 - **Buka lagi** reopens a closed poll, for a mistake or a late voter. Votes are kept. If its
   closing time has passed, the admin sets a new one or leaves it empty.
-- The poll page shows the admins who has voted, how many haven't, and the nominees without a
+- The poll page shows the admins who has voted, how many haven't, and the active players without a
   linked account.
 - A closed poll shows the result to everyone who can see the season: each nominee with their
   votes, highest first, and the winner on top. A tie gives joint winners.
@@ -259,7 +259,7 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 
 - **Few linked players.** Option B only works if players have accounts. Google login helps, but
   each link still needs an admin to send an invite and the player to accept it. The poll page
-  lists the nominees who can't vote yet, so the admins know whom to chase. If that's too slow,
+  lists the active players who can't vote yet, so the admins know whom to chase. If that's too slow,
   a later RFC can add a link a player opens to claim their own name.
 - **Public votes on a public tally.** Who voted for whom is then visible to anyone with the
   link. It's off by default and the form warns about it.
