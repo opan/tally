@@ -759,5 +759,6 @@
   "picker.remove": "Hapus",
   "poll.filter": "Cari nama",
   "poll.no_votes_rest": "%d nominasi lain belum dapat suara.",
-  "poll.no_votes_yet": "Belum ada suara."
+  "poll.no_votes_yet": "Belum ada suara.",
+  "poll.save_open": "Simpan & buka voting"
 }

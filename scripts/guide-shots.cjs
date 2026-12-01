@@ -266,9 +266,8 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await page.press('[data-scope-pick] input[data-picker-input]', 'Enter');
     await page.locator('main h1, main h2').first().click();
     await shot(lang, 'poll-new', page.locator('main section.card'));
-    await submit('form.pollform button[type=submit]');
+    await submit('form.pollform button[value=open]');
     const pollURL = page.url().split('?')[0];
-    await post(pollURL + '/status', { action: 'open' });
     page = player;
     await go(`${B}/`);
     await shot(lang, 'poll-home', page.locator('#voting'));

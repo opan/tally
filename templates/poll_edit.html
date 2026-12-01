@@ -60,7 +60,12 @@
     </details>
 
     <div class="actions">
-      <button type="submit" class="btn primary"{{if $d.Poll}}{{end}}>{{if $d.Poll}}{{.T "common.save"}}{{else}}{{.T "poll.create"}}{{end}}</button>
+      {{if or (not $d.Poll) $d.Poll.Draft}}
+      <button type="submit" name="then" value="open" class="btn primary">{{.T "poll.save_open"}}</button>
+      <button type="submit" name="then" value="draft" class="btn">{{.T "poll.create"}}</button>
+      {{else}}
+      <button type="submit" class="btn primary">{{.T "common.save"}}</button>
+      {{end}}
       <a class="btn ghost" href="{{if $d.Poll}}/t/{{$t.Slug}}/polls/{{$d.Poll.ID}}{{else}}/t/{{$t.Slug}}/periods/{{$d.Period.ID}}{{end}}">{{.T "common.cancel"}}</a>
     </div>
   </form>

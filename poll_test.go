@@ -135,6 +135,31 @@ func TestPolls(t *testing.T) {
 	if !strings.Contains(ef, `value="include" data-scope checked`) || strings.Count(ef, `type="hidden" name="pick"`) != 2 {
 		t.Errorf("the edit form should show the two picks as Only these")
 	}
+	if !strings.Contains(ef, `name="then" value="open"`) || !strings.Contains(ef, `name="then" value="draft"`) {
+		t.Errorf("a draft's edit form should offer Save and open next to Save as draft")
+	}
+	// "Simpan & buka voting" on a draft's edit form saves and opens it.
+	only.Set("then", "open")
+	if w := do(owner, "POST", "/", app.handleEditPoll, map[string]string{"pid": onlyID}, only); w.Code != http.StatusSeeOther || !strings.Contains(w.Header().Get("Location"), "ok=poll_opened") {
+		t.Errorf("save and open from edit: %d %s %s", w.Code, w.Header().Get("Location"), w.Body.String())
+	}
+	if d, _ := s.PollDetail(ctx, tl.ID, onlyID); !d.Poll.Open() {
+		t.Errorf("save and open from edit left the poll %s", d.Poll.Status)
+	}
+	if ef := do(owner, "GET", "/", app.handleEditPollForm, map[string]string{"pid": onlyID}, nil).Body.String(); strings.Contains(ef, `name="then"`) {
+		t.Errorf("an open poll's edit form should only have Save")
+	}
+	do(owner, "POST", "/", app.handleDeletePoll, map[string]string{"pid": onlyID}, nil)
+	// ...and on the new-poll form it creates the poll already open.
+	only.Set("form_token", newToken())
+	w = do(owner, "POST", "/", app.handleCreatePoll, pv, only)
+	if w.Code != http.StatusSeeOther || !strings.Contains(w.Header().Get("Location"), "ok=poll_opened") {
+		t.Fatalf("save and open from new: %d %s %s", w.Code, w.Header().Get("Location"), w.Body.String())
+	}
+	onlyID = strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/polls/")
+	if d, _ := s.PollDetail(ctx, tl.ID, onlyID); !d.Poll.Open() {
+		t.Errorf("save and open from new left the poll %s", d.Poll.Status)
+	}
 	do(owner, "POST", "/", app.handleDeletePoll, map[string]string{"pid": onlyID}, nil)
 
 	w = do(owner, "POST", "/", app.handleCreatePoll, pv, create)

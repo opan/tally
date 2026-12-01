@@ -302,6 +302,9 @@ What shipped matches §4 to §7, with these differences:
   voters use the same picker. Without JavaScript the picker box takes names separated by
   commas. The edit form picks whichever scope needs fewer names. A club with hundreds of
   players only types the few that differ.
+- **Save and open in one step** (opan): the new-poll form, and a draft's edit form, have
+  **Simpan & buka voting** next to **Simpan sebagai draf**, so a poll that's ready doesn't
+  need a second tap on **Buka voting**. An open or closed poll's edit form only has **Simpan**.
 - **Long lists elsewhere:** the vote form gets a name filter above 12 nominees, and the count
   lists only nominees with votes, with one line for how many have none.
 - **Public votes follow the count.** When *Semua yang bisa melihat musim ini* is on but the

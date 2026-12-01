@@ -344,7 +344,34 @@ func (a *App) handleCreatePoll(w http.ResponseWriter, r *http.Request) {
 	}
 	saved = true
 	recordPollEvent(r.Context(), "created")
+	if r.PostFormValue("then") == "open" {
+		a.openSaved(w, r, tc, u, id)
+		return
+	}
 	redirectOK(w, r, tallyPath(tc.Tally, "/polls/"+id), "poll_created")
+}
+
+// openSaved opens a draft right after the form saved it ("Simpan & buka voting").
+// If opening fails the poll stays a draft and its page says why.
+func (a *App) openSaved(w http.ResponseWriter, r *http.Request, tc tallyCtx, u *User, pollID string) {
+	ctx := r.Context()
+	err := a.store.SetPollStatus(ctx, tc.Tally.ID, u.ID, pollID, "open", nil)
+	if err == nil {
+		recordPollEvent(ctx, "opened")
+		redirectOK(w, r, tallyPath(tc.Tally, "/polls/"+pollID), "poll_opened")
+		return
+	}
+	msg := pollErr(r, err)
+	if msg == "" {
+		internalError(w, "open poll", err)
+		return
+	}
+	d, derr := a.store.PollDetail(ctx, tc.Tally.ID, pollID)
+	if derr != nil {
+		internalError(w, "load poll", derr)
+		return
+	}
+	a.renderPoll(w, r, tc, d, msg, http.StatusUnprocessableEntity)
 }
 
 // loadPoll is loadTally plus the poll in the URL, with closed-by-time polls
@@ -431,6 +458,10 @@ func (a *App) handleEditPoll(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		internalError(w, "update poll", err)
+		return
+	}
+	if d.Poll.Draft() && r.PostFormValue("then") == "open" {
+		a.openSaved(w, r, tc, u, d.Poll.ID)
 		return
 	}
 	redirectOK(w, r, withQuery(tallyPath(tc.Tally, "/polls/"+d.Poll.ID), "n="+strconv.Itoa(removed)), "poll_saved")

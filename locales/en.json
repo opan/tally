@@ -759,5 +759,6 @@
   "picker.remove": "Remove",
   "poll.filter": "Search names",
   "poll.no_votes_rest": "Nominees with no votes yet: %d.",
-  "poll.no_votes_yet": "No votes yet."
+  "poll.no_votes_yet": "No votes yet.",
+  "poll.save_open": "Save and open"
 }
