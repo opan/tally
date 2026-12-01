@@ -16,18 +16,17 @@
       <textarea name="description" rows="2" maxlength="500" placeholder="{{.T "poll.desc_placeholder"}}">{{$f.Desc}}</textarea>
     </label>
 
-    <fieldset class="attendance">
+    <fieldset>
       <legend>{{.T "poll.nominees"}}</legend>
       {{if $d.Season}}
-      <p class="muted small">{{.T "poll.nominees_help"}}</p>
-      <div class="att-tools"><button type="button" class="linkbtn small" data-check-all="nominee">{{.T "play.select_all"}}</button> &middot; <button type="button" class="linkbtn small" data-check-none="nominee">{{.T "play.select_none"}}</button></div>
-      <div class="att-grid">
-        {{range $d.Season}}{{if and $d.Voted (index $d.Voted .ID)}}
-        <label class="att locked" title="{{$.T "poll.nominee_voted"}}"><input type="checkbox" checked disabled><input type="hidden" name="nominee" value="{{.ID}}"><span>{{.Name}} <span class="muted small">({{$.T "poll.has_votes"}})</span></span></label>
-        {{else}}
-        <label class="att"><input type="checkbox" name="nominee" value="{{.ID}}"{{if index $f.Nominees .ID}} checked{{end}}><span>{{.Name}}</span></label>
-        {{end}}{{end}}
+      <p class="muted small">{{.T "poll.nominees_help" (len $d.Season)}}</p>
+      <label class="choice"><input type="radio" name="scope" value="all" data-scope{{if eq $f.Scope "all"}} checked{{end}}><span><strong>{{.T "poll.scope_all"}}</strong></span></label>
+      <label class="choice"><input type="radio" name="scope" value="exclude" data-scope{{if eq $f.Scope "exclude"}} checked{{end}}><span><strong>{{.T "poll.scope_exclude"}}</strong></span></label>
+      <label class="choice"><input type="radio" name="scope" value="include" data-scope{{if eq $f.Scope "include"}} checked{{end}}><span><strong>{{.T "poll.scope_include"}}</strong></span></label>
+      <div class="scopepick" data-scope-pick>
+        {{template "picker" (dict "P" $ "Field" "pick" "Text" "pick_names" "TextVal" $f.PickText "Options" $d.Season "Chosen" $d.PickList "Label" (.T "poll.pick_label"))}}
       </div>
+      {{with $d.VotedNames}}<p class="muted small">{{$.T "poll.voted_stay"}} {{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}}</p>{{end}}
       {{else}}
       <p class="alert info">{{.T "poll.no_season_players"}}</p>
       {{end}}
@@ -54,13 +53,10 @@
     <p class="muted small">{{.T "poll.closes_closed"}}</p>
     {{end}}
 
-    <details class="blockvoters"{{if $f.Blocked}} open{{end}}>
+    <details class="blockvoters"{{if or $f.Blocked $f.BlockedText}} open{{end}}>
       <summary>{{.T "poll.blocked_label"}}{{with $f.Blocked}} ({{len .}}){{end}}</summary>
       <p class="muted small">{{.T "poll.blocked_help"}}</p>
-      <div class="att-grid">
-        {{range $d.Players}}<label class="att"><input type="checkbox" name="blocked" value="{{.ID}}"{{if index $f.Blocked .ID}} checked{{end}}><span>{{.Name}}</span></label>
-        {{end}}
-      </div>
+      {{template "picker" (dict "P" $ "Field" "blocked" "Text" "blocked_names" "TextVal" $f.BlockedText "Options" $d.Players "Chosen" $d.BlockList "Label" (.T "poll.blocked_pick_label"))}}
     </details>
 
     <div class="actions">
@@ -69,4 +65,19 @@
     </div>
   </form>
 </section>
+{{end}}
+
+{{/* picker: dict P Field (name of the chosen ids) Text (name of the typed-names box) TextVal Options Chosen Label.
+     Without JavaScript the box takes names separated by commas; with it, picking a name adds a chip. */}}
+{{define "picker"}}{{$P := .P}}{{$field := .Field}}
+<div class="picker" data-picker="{{$field}}">
+  <label>{{.Label}}
+    <span class="pickrow">
+      <input type="text" name="{{.Text}}" value="{{.TextVal}}" list="dl-{{$field}}" autocomplete="off" placeholder="{{$P.T "picker.placeholder"}}" data-picker-input>
+      <button type="button" class="btn small" data-picker-add hidden>{{$P.T "picker.add"}}</button>
+    </span>
+  </label>
+  <datalist id="dl-{{$field}}">{{range .Options}}<option value="{{.Name}}" data-id="{{.ID}}"></option>{{end}}</datalist>
+  <ul class="chips pickchips" data-picker-chips data-remove="{{$P.T "picker.remove"}}">{{range .Chosen}}<li><input type="hidden" name="{{$field}}" value="{{.ID}}">{{.Name}} <button type="button" class="chipx" data-picker-remove aria-label="{{$P.T "picker.remove"}} {{.Name}}">&times;</button></li>{{end}}</ul>
+</div>
 {{end}}

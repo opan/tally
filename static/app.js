@@ -238,3 +238,85 @@ document.addEventListener('input', function (e) {
   for (var seen = 0; i < out.length && seen < caret; i++) if (out[i] !== sep) seen++;
   el.setSelectionRange(i, i);
 });
+
+// Poll form (RFC-010): the name pickers. Picking a name from the list (or
+// typing it and pressing Enter or Tambah) adds a chip with a hidden id; the
+// box itself only carries names typed without a match, which the server
+// reads like it does without JavaScript.
+(function () {
+  document.querySelectorAll('[data-picker]').forEach(function (box) {
+    var field = box.getAttribute('data-picker');
+    var input = box.querySelector('[data-picker-input]');
+    var add = box.querySelector('[data-picker-add]');
+    var chips = box.querySelector('[data-picker-chips]');
+    var options = box.querySelectorAll('datalist option');
+    add.hidden = false;
+    function find(name) {
+      name = name.trim().toLowerCase();
+      for (var i = 0; i < options.length; i++) {
+        if (options[i].value.toLowerCase() === name) return options[i];
+      }
+      return null;
+    }
+    function has(id) { return !!chips.querySelector('input[value="' + id + '"]'); }
+    function chip(opt) {
+      var id = opt.getAttribute('data-id');
+      if (has(id)) return;
+      var li = document.createElement('li');
+      var hidden = document.createElement('input');
+      hidden.type = 'hidden'; hidden.name = field; hidden.value = id;
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'chipx'; x.setAttribute('data-picker-remove', '');
+      x.setAttribute('aria-label', chips.getAttribute('data-remove') + ' ' + opt.value);
+      x.textContent = '×';
+      li.appendChild(hidden);
+      li.appendChild(document.createTextNode(opt.value + ' '));
+      li.appendChild(x);
+      chips.appendChild(li);
+    }
+    // Adds every name in the box that matches; leaves the rest for the user to fix.
+    function take() {
+      var left = [];
+      input.value.split(/[,;\n]/).forEach(function (n) {
+        if (!n.trim()) return;
+        var opt = find(n);
+        if (opt) chip(opt); else left.push(n.trim());
+      });
+      input.value = left.join(', ');
+      input.setCustomValidity('');
+    }
+    add.addEventListener('click', function () { take(); input.focus(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); take(); }
+    });
+    // Choosing from the browser's suggestion list fills the box with an exact name.
+    input.addEventListener('input', function () { if (find(input.value)) take(); });
+    chips.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-picker-remove]');
+      if (x) x.closest('li').remove();
+    });
+  });
+
+  // The picker only matters for "all but" and "only".
+  var scopes = document.querySelectorAll('input[data-scope]');
+  var pick = document.querySelector('[data-scope-pick]');
+  if (scopes.length && pick) {
+    var sync = function () {
+      var on = document.querySelector('input[data-scope]:checked');
+      pick.hidden = !on || on.value === 'all';
+    };
+    scopes.forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+  }
+})();
+
+// Vote page: filter a long nominee list by name; the picked one stays.
+document.addEventListener('input', function (e) {
+  var box = e.target.closest('[data-filter]');
+  if (!box) return;
+  var q = box.value.trim().toLowerCase();
+  document.querySelectorAll(box.getAttribute('data-filter') + ' label').forEach(function (l) {
+    var input = l.querySelector('input');
+    l.hidden = q !== '' && !(input && input.checked) && l.textContent.toLowerCase().indexOf(q) < 0;
+  });
+});

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"sort"
@@ -14,24 +15,47 @@ import (
 
 const pollTimeLayout = "2006-01-02T15:04" // <input type="datetime-local">, in WIB
 
+// Nominee scopes on the poll form: everyone who played in the season, all
+// of them but the picked players, or only the picked players. Clubs with
+// hundreds of players only type the few names that differ.
+const (
+	scopeAll     = "all"
+	scopeExclude = "exclude"
+	scopeInclude = "include"
+)
+
 // pollForm is the poll form as typed, so a failed save shows it again.
+// Picked players come as ids from the picker's chips, or as names typed
+// into its box (comma or line separated), which is how the form works
+// without JavaScript.
 type pollForm struct {
 	Title, Desc, ClosesAt string
 	Live, Public          bool
-	Nominees, Blocked     map[string]bool
+	Scope                 string
+	Picks                 []string // nominee picks, for exclude or include
+	PickText              string
+	Blocked               []string
+	BlockedText           string
 }
 
 func readPollForm(r *http.Request) pollForm {
 	_ = r.ParseForm() // callers have limited the body; a bad form reads as empty
-	return pollForm{
-		Title:    strings.TrimSpace(r.PostFormValue("title")),
-		Desc:     strings.TrimSpace(strings.ReplaceAll(r.PostFormValue("description"), "\r\n", "\n")),
-		ClosesAt: strings.TrimSpace(r.PostFormValue("closes_at")),
-		Live:     r.PostFormValue("live_results") == "1",
-		Public:   r.PostFormValue("public_votes") == "1",
-		Nominees: idSet(r.PostForm["nominee"]),
-		Blocked:  idSet(r.PostForm["blocked"]),
+	f := pollForm{
+		Title:       strings.TrimSpace(r.PostFormValue("title")),
+		Desc:        strings.TrimSpace(strings.ReplaceAll(r.PostFormValue("description"), "\r\n", "\n")),
+		ClosesAt:    strings.TrimSpace(r.PostFormValue("closes_at")),
+		Live:        r.PostFormValue("live_results") == "1",
+		Public:      r.PostFormValue("public_votes") == "1",
+		Scope:       r.PostFormValue("scope"),
+		Picks:       r.PostForm["pick"],
+		PickText:    strings.TrimSpace(r.PostFormValue("pick_names")),
+		Blocked:     r.PostForm["blocked"],
+		BlockedText: strings.TrimSpace(r.PostFormValue("blocked_names")),
 	}
+	if f.Scope != scopeExclude && f.Scope != scopeInclude {
+		f.Scope = scopeAll
+	}
+	return f
 }
 
 // parseCloses reads a closing time typed in WIB; "" is no closing time.
@@ -46,9 +70,90 @@ func parseCloses(s string) (*time.Time, bool) {
 	return &t, true
 }
 
-func (f pollForm) parse(r *http.Request) (PollInput, string) {
-	in := PollInput{Title: f.Title, Description: f.Desc, LiveResults: f.Live, PublicVotes: f.Public,
-		Nominees: keys(f.Nominees), Blocked: keys(f.Blocked)}
+// pollChoices are the players the form's pickers offer.
+type pollChoices struct {
+	Season  []Participant   // nominees to pick from: the season's players, plus current nominees
+	Players []Participant   // voters to block: active players, plus those blocked now
+	Voted   map[string]bool // nominees with votes, who must stay nominees
+}
+
+func (a *App) loadPollChoices(ctx context.Context, tallyID, periodID string, d *PollDetail) (pollChoices, error) {
+	c := pollChoices{Voted: map[string]bool{}}
+	var err error
+	if c.Season, err = a.store.SeasonPlayers(ctx, periodID); err != nil {
+		return c, err
+	}
+	blocked := map[string]bool{}
+	if d != nil {
+		have := map[string]bool{}
+		for _, p := range c.Season {
+			have[p.ID] = true
+		}
+		for _, n := range d.Nominees {
+			if !have[n.ID] { // no longer counts as a season player, but stays pickable
+				c.Season = append(c.Season, Participant{ID: n.ID, Name: n.Name})
+			}
+			if n.Votes > 0 {
+				c.Voted[n.ID] = true
+			}
+		}
+		for _, b := range d.Blocked {
+			blocked[b.ID] = true
+		}
+	}
+	all, err := a.store.ListParticipants(ctx, tallyID)
+	if err != nil {
+		return c, err
+	}
+	for _, p := range all {
+		if p.Active || blocked[p.ID] {
+			c.Players = append(c.Players, p)
+		}
+	}
+	return c, nil
+}
+
+// matchPicks resolves picked ids and typed names against from, in the order
+// given and without repeats. Names it can't find come back in unknown.
+func matchPicks(ids []string, text string, from []Participant) (out, unknown []string) {
+	byID, byName := map[string]bool{}, map[string]string{}
+	for _, p := range from {
+		byID[p.ID] = true
+		byName[strings.ToLower(p.Name)] = p.ID
+	}
+	seen := map[string]bool{}
+	add := func(id string) {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	for _, id := range ids {
+		if byID[id] {
+			add(id)
+		}
+	}
+	for _, n := range strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == '\n' || r == ';' }) {
+		if n = normName(n); n == "" {
+			continue
+		}
+		if id, ok := byName[strings.ToLower(n)]; ok {
+			add(id)
+		} else {
+			unknown = append(unknown, n)
+		}
+	}
+	return out, unknown
+}
+
+// parse checks the form and works out the nominees from the scope. It
+// keeps the resolved picks in f, and any names it couldn't find in the
+// text boxes, so the form shows them again.
+func (f *pollForm) parse(r *http.Request, c pollChoices) (PollInput, string) {
+	in := PollInput{Title: f.Title, Description: f.Desc, LiveResults: f.Live, PublicVotes: f.Public}
+	picks, unknown := matchPicks(f.Picks, f.PickText, c.Season)
+	blocked, unknownB := matchPicks(f.Blocked, f.BlockedText, c.Players)
+	f.Picks, f.PickText, f.Blocked, f.BlockedText = picks, strings.Join(unknown, ", "), blocked, strings.Join(unknownB, ", ")
 	switch {
 	case f.Title == "":
 		return in, tr(r, "err.poll_title")
@@ -56,26 +161,82 @@ func (f pollForm) parse(r *http.Request) (PollInput, string) {
 		return in, tr(r, "err.poll_title_long", maxPollTitleLen)
 	case tooLong(f.Desc, maxPollDescLen):
 		return in, tr(r, "err.poll_desc_long", maxPollDescLen)
+	case len(unknown) > 0:
+		return in, tr(r, "err.poll_unknown_nominee", strings.Join(unknown, ", "))
+	case len(unknownB) > 0:
+		return in, tr(r, "err.poll_unknown_voter", strings.Join(unknownB, ", "))
+	case f.Scope != scopeAll && len(picks) == 0:
+		return in, tr(r, "err.poll_pick_none")
 	}
 	t, ok := parseCloses(f.ClosesAt)
 	if !ok {
 		return in, tr(r, "err.poll_closes")
 	}
 	in.ClosesAt = t
+	picked := map[string]bool{}
+	for _, id := range picks {
+		picked[id] = true
+	}
+	var dropped []string // nominees with votes the scope would leave out
+	for _, p := range c.Season {
+		var keep bool
+		switch f.Scope {
+		case scopeAll:
+			keep = true
+		case scopeExclude:
+			keep = !picked[p.ID]
+		case scopeInclude:
+			keep = picked[p.ID]
+		}
+		if keep {
+			in.Nominees = append(in.Nominees, p.ID)
+		} else if c.Voted[p.ID] {
+			dropped = append(dropped, p.Name)
+		}
+	}
+	if len(dropped) > 0 {
+		return in, tr(r, "err.poll_nominee_voted_names", strings.Join(dropped, ", "))
+	}
+	in.Blocked = blocked
 	return in, ""
 }
 
-func pollFormFrom(p *Poll, nominees []PollNominee, blocked []Participant) pollForm {
-	f := pollForm{Title: p.Title, Desc: p.Description, Live: p.LiveResults, Public: p.PublicVotes,
-		Nominees: map[string]bool{}, Blocked: map[string]bool{}}
+// pollFormFrom fills the form from a saved poll, choosing the scope that
+// needs the fewest names: all, the season minus a few, or a short list.
+func pollFormFrom(p *Poll, nominees []PollNominee, blocked []Participant, season []Participant) pollForm {
+	f := pollForm{Title: p.Title, Desc: p.Description, Live: p.LiveResults, Public: p.PublicVotes, Scope: scopeAll}
 	if p.ClosesAt != nil {
 		f.ClosesAt = p.ClosesAt.In(jakarta).Format(pollTimeLayout)
 	}
+	nom := map[string]bool{}
 	for _, n := range nominees {
-		f.Nominees[n.ID] = true
+		nom[n.ID] = true
+	}
+	inSeason, extra := map[string]bool{}, false
+	var excluded []string
+	for _, s := range season {
+		inSeason[s.ID] = true
+		if !nom[s.ID] {
+			excluded = append(excluded, s.ID)
+		}
+	}
+	for _, n := range nominees {
+		if !inSeason[n.ID] {
+			extra = true
+		}
+	}
+	switch {
+	case !extra && len(excluded) == 0:
+	case !extra && len(excluded) < len(nominees):
+		f.Scope, f.Picks = scopeExclude, excluded
+	default:
+		f.Scope = scopeInclude
+		for _, n := range nominees {
+			f.Picks = append(f.Picks, n.ID)
+		}
 	}
 	for _, b := range blocked {
-		f.Blocked[b.ID] = true
+		f.Blocked = append(f.Blocked, b.ID)
 	}
 	return f
 }
@@ -99,53 +260,40 @@ func pollErr(r *http.Request, err error) string {
 
 type pollFormVM struct {
 	tallyCtx
-	Period  *Period
-	Poll    *Poll // nil while creating
-	Form    pollForm
-	Season  []Participant   // who can be a nominee
-	Players []Participant   // who can be blocked
-	Voted   map[string]bool // nominees with votes, which can't be unticked
+	pollChoices
+	Period *Period
+	Poll   *Poll // nil while creating
+	Form   pollForm
 }
 
-func (a *App) renderPollForm(w http.ResponseWriter, r *http.Request, vm pollFormVM, status int) {
-	ctx := r.Context()
-	season, err := a.store.SeasonPlayers(ctx, vm.Period.ID)
-	if err != nil {
-		internalError(w, "season players", err)
-		return
+// pickedFrom is the players with the given ids, in that order.
+func pickedFrom(ids []string, from []Participant) []Participant {
+	byID := map[string]Participant{}
+	for _, p := range from {
+		byID[p.ID] = p
 	}
-	vm.Season = season
-	if vm.Poll != nil { // a nominee who no longer counts as a season player stays on the list
-		have := map[string]bool{}
-		for _, p := range season {
-			have[p.ID] = true
-		}
-		tally, err := pollTally(ctx, a.store.pool, vm.Poll.ID)
-		if err != nil {
-			internalError(w, "poll nominees", err)
-			return
-		}
-		vm.Voted = map[string]bool{}
-		for _, n := range tally {
-			if !have[n.ID] {
-				vm.Season = append(vm.Season, Participant{ID: n.ID, Name: n.Name})
-			}
-			if n.Votes > 0 {
-				vm.Voted[n.ID] = true
-			}
+	var out []Participant
+	for _, id := range ids {
+		if p, ok := byID[id]; ok {
+			out = append(out, p)
 		}
 	}
-	all, err := a.store.ListParticipants(ctx, vm.Tally.ID)
-	if err != nil {
-		internalError(w, "list players", err)
-		return
-	}
-	for _, p := range all {
-		if p.Active || vm.Form.Blocked[p.ID] {
-			vm.Players = append(vm.Players, p)
+	return out
+}
+
+// PickList and BlockList are the chips the pickers start with.
+func (v pollFormVM) PickList() []Participant  { return pickedFrom(v.Form.Picks, v.Season) }
+func (v pollFormVM) BlockList() []Participant { return pickedFrom(v.Form.Blocked, v.Players) }
+
+// VotedNames are the nominees who must stay, for the form's note.
+func (v pollFormVM) VotedNames() []string {
+	var out []string
+	for _, p := range v.Season {
+		if v.Voted[p.ID] {
+			out = append(out, p.Name)
 		}
 	}
-	a.renderStatus(w, r, "poll_edit", vm, status)
+	return out
 }
 
 func (a *App) handleNewPollForm(w http.ResponseWriter, r *http.Request) {
@@ -153,16 +301,12 @@ func (a *App) handleNewPollForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	season, err := a.store.SeasonPlayers(r.Context(), p.ID)
+	c, err := a.loadPollChoices(r.Context(), tc.Tally.ID, p.ID, nil)
 	if err != nil {
-		internalError(w, "season players", err)
+		internalError(w, "poll choices", err)
 		return
 	}
-	f := pollForm{Nominees: map[string]bool{}, Blocked: map[string]bool{}}
-	for _, s := range season {
-		f.Nominees[s.ID] = true
-	}
-	a.renderPollForm(w, r, pollFormVM{tallyCtx: tc, Period: p, Form: f}, http.StatusOK)
+	a.renderStatus(w, r, "poll_edit", pollFormVM{tallyCtx: tc, pollChoices: c, Period: p, Form: pollForm{Scope: scopeAll}}, http.StatusOK)
 }
 
 func (a *App) handleCreatePoll(w http.ResponseWriter, r *http.Request) {
@@ -177,18 +321,21 @@ func (a *App) handleCreatePoll(w http.ResponseWriter, r *http.Request) {
 	}
 	saved := false
 	defer done(&saved)
-	f := readPollForm(r)
-	vm := pollFormVM{tallyCtx: tc, Period: p, Form: f}
-	in, msg := f.parse(r)
-	if msg != "" {
-		vm.Err = msg
-		a.renderPollForm(w, r, vm, http.StatusUnprocessableEntity)
+	c, err := a.loadPollChoices(r.Context(), tc.Tally.ID, p.ID, nil)
+	if err != nil {
+		internalError(w, "poll choices", err)
 		return
 	}
-	id, err := a.store.CreatePoll(r.Context(), tc.Tally.ID, u.ID, p.ID, in)
-	if msg := pollErr(r, err); msg != "" {
-		vm.Err = msg
-		a.renderPollForm(w, r, vm, http.StatusUnprocessableEntity)
+	f := readPollForm(r)
+	in, msg := f.parse(r, c)
+	var id string
+	if msg == "" {
+		id, err = a.store.CreatePoll(r.Context(), tc.Tally.ID, u.ID, p.ID, in)
+		msg = pollErr(r, err)
+	}
+	if msg != "" {
+		tc.Err = msg
+		a.renderStatus(w, r, "poll_edit", pollFormVM{tallyCtx: tc, pollChoices: c, Period: p, Form: f}, http.StatusUnprocessableEntity)
 		return
 	}
 	if err != nil {
@@ -241,7 +388,18 @@ func (a *App) handleEditPollForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a.renderPollForm(w, r, pollFormVM{tallyCtx: tc, Period: d.Period, Poll: d.Poll, Form: pollFormFrom(d.Poll, d.Nominees, d.Blocked)}, http.StatusOK)
+	c, err := a.loadPollChoices(r.Context(), tc.Tally.ID, d.Period.ID, d)
+	if err != nil {
+		internalError(w, "poll choices", err)
+		return
+	}
+	season, err := a.store.SeasonPlayers(r.Context(), d.Period.ID)
+	if err != nil {
+		internalError(w, "season players", err)
+		return
+	}
+	f := pollFormFrom(d.Poll, d.Nominees, d.Blocked, season)
+	a.renderStatus(w, r, "poll_edit", pollFormVM{tallyCtx: tc, pollChoices: c, Period: d.Period, Poll: d.Poll, Form: f}, http.StatusOK)
 }
 
 func (a *App) handleEditPoll(w http.ResponseWriter, r *http.Request) {
@@ -254,18 +412,21 @@ func (a *App) handleEditPoll(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
 	}
-	f := readPollForm(r)
-	vm := pollFormVM{tallyCtx: tc, Period: d.Period, Poll: d.Poll, Form: f}
-	in, msg := f.parse(r)
-	if msg != "" {
-		vm.Err = msg
-		a.renderPollForm(w, r, vm, http.StatusUnprocessableEntity)
+	c, err := a.loadPollChoices(r.Context(), tc.Tally.ID, d.Period.ID, d)
+	if err != nil {
+		internalError(w, "poll choices", err)
 		return
 	}
-	removed, err := a.store.UpdatePoll(r.Context(), tc.Tally.ID, u.ID, d.Poll.ID, in)
-	if msg := pollErr(r, err); msg != "" {
-		vm.Err = msg
-		a.renderPollForm(w, r, vm, http.StatusUnprocessableEntity)
+	f := readPollForm(r)
+	in, msg := f.parse(r, c)
+	var removed int
+	if msg == "" {
+		removed, err = a.store.UpdatePoll(r.Context(), tc.Tally.ID, u.ID, d.Poll.ID, in)
+		msg = pollErr(r, err)
+	}
+	if msg != "" {
+		tc.Err = msg
+		a.renderStatus(w, r, "poll_edit", pollFormVM{tallyCtx: tc, pollChoices: c, Period: d.Period, Poll: d.Poll, Form: f}, http.StatusUnprocessableEntity)
 		return
 	}
 	if err != nil {
@@ -334,6 +495,7 @@ type pollVM struct {
 	Winners   []string
 	WinVotes  int
 	Total     int
+	NoVotes   int // nominees without a vote, left out of the count
 	ShareURL  string
 	SeasonURL string
 }
@@ -371,6 +533,11 @@ func (a *App) renderPoll(w http.ResponseWriter, r *http.Request, tc tallyCtx, d 
 	vm.ShowVotes = tc.IsAdmin() || (d.Poll.PublicVotes && vm.ShowCount)
 	if d.Poll.Closed() {
 		vm.Winners, vm.WinVotes = winners(d.Nominees)
+	}
+	for _, n := range d.Nominees {
+		if n.Votes == 0 {
+			vm.NoVotes++
+		}
 	}
 	vm.ShareURL = baseURL(r) + tallyPath(tc.Tally, "/polls/"+d.Poll.ID)
 	vm.SeasonURL = tallyPath(tc.Tally, "?season="+d.Period.ID)

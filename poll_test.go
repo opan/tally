@@ -95,16 +95,49 @@ func TestPolls(t *testing.T) {
 		t.Errorf("a player opening the new poll form: %d", w.Code)
 	}
 	body := do(owner, "GET", "/", app.handleNewPollForm, pv, nil).Body.String()
-	if strings.Count(body, `name="nominee"`) != 4 || strings.Count(body, `name="nominee" value="`) != 4 || strings.Contains(body, ">Si Lob<") && !strings.Contains(body, `name="blocked" value="`+id["Si Lob"]) {
-		t.Errorf("new poll form should list the four season players as nominees")
+	if !strings.Contains(body, "4 pemain main di musim ini") || !strings.Contains(body, `name="scope" value="all" data-scope checked`) {
+		t.Errorf("the new poll form should start with everyone in the season")
 	}
-	if strings.Count(body, " checked") < 4 {
-		t.Errorf("nominees should start ticked")
+	if strings.Count(body, `<option value="`) != 4+5 || !strings.Contains(body, `<option value="Si Lob"`) { // nominee list, then voters to block
+		t.Errorf("the pickers should offer the 4 season players and the 5 active players")
 	}
 
 	create := url.Values{"form_token": {newToken()}, "title": {"Pemain terbaik musim ini"}, "description": {"Yang paling rajin"},
-		"live_results": {"0"}, "public_votes": {"0"}, "nominee": in.Nominees}
-	w := do(owner, "POST", "/", app.handleCreatePoll, pv, create)
+		"live_results": {"0"}, "public_votes": {"0"}, "scope": {"all"}}
+	for _, c := range []struct {
+		form url.Values
+		want string
+	}{
+		{url.Values{"scope": {"include"}}, "Pilih paling sedikit satu pemain"},
+		{url.Values{"scope": {"include"}, "pick_names": {"Jacque Oui, Si Lob"}}, "tidak main di musim ini: Si Lob"},
+		{url.Values{"scope": {"include"}, "pick": {id["Bahlul"]}}, "paling sedikit dua nominasi"},
+		{url.Values{"blocked_names": {"Om Netting"}}, "bukan pemain aktif tally ini: Om Netting"},
+	} {
+		f := url.Values{"form_token": {newToken()}, "title": {"X"}}
+		for k, v := range c.form {
+			f[k] = v
+		}
+		if w := do(owner, "POST", "/", app.handleCreatePoll, pv, f); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), c.want) {
+			t.Errorf("create with %v: %d, want %q", c.form, w.Code, c.want)
+		}
+	}
+	// Names typed without JavaScript work like picked chips.
+	only := url.Values{"form_token": {newToken()}, "title": {"Dua saja"}, "scope": {"include"}, "pick_names": {"bahlul;  Mas  Gembul"}}
+	w := do(owner, "POST", "/", app.handleCreatePoll, pv, only)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("create with typed names: %d %s", w.Code, w.Body.String())
+	}
+	onlyID := strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/polls/")
+	if d, _ := s.PollDetail(ctx, tl.ID, onlyID); len(d.Nominees) != 2 {
+		t.Errorf("typed names should make two nominees: %+v", d.Nominees)
+	}
+	ef := do(owner, "GET", "/", app.handleEditPollForm, map[string]string{"pid": onlyID}, nil).Body.String()
+	if !strings.Contains(ef, `value="include" data-scope checked`) || strings.Count(ef, `type="hidden" name="pick"`) != 2 {
+		t.Errorf("the edit form should show the two picks as Only these")
+	}
+	do(owner, "POST", "/", app.handleDeletePoll, map[string]string{"pid": onlyID}, nil)
+
+	w = do(owner, "POST", "/", app.handleCreatePoll, pv, create)
 	loc := w.Header().Get("Location")
 	if w.Code != http.StatusSeeOther || !strings.Contains(loc, "ok=poll_created") {
 		t.Fatalf("create poll: %d %s %s", w.Code, loc, w.Body.String())
@@ -185,17 +218,22 @@ func TestPolls(t *testing.T) {
 
 	// Editing: a nominee with votes stays; blocking a voter removes their vote.
 	edit := url.Values{"title": {"Pemain terbaik musim ini"}, "live_results": {"0"}, "public_votes": {"0"},
-		"nominee": {id["Prabski"], id["Bahlul"], id["Mas Gembul"]}}
-	if w := do(owner, "POST", "/", app.handleEditPoll, pp, edit); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "sudah dapat suara") {
-		t.Errorf("unticking a nominee with votes: %d", w.Code)
+		"scope": {"exclude"}, "pick": {id["Jacque Oui"]}}
+	if w := do(owner, "POST", "/", app.handleEditPoll, pp, edit); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "harus tetap jadi nominasi: Jacque Oui") {
+		t.Errorf("leaving out a nominee with votes: %d", w.Code)
 	}
-	edit["nominee"] = []string{id["Jacque Oui"], id["Prabski"], id["Bahlul"]} // Mas Gembul off: no votes
+	edit["pick"] = []string{id["Mas Gembul"]} // no votes, so it can go
 	edit.Set("blocked", id["Prabski"])
 	if w := do(owner, "POST", "/", app.handleEditPoll, pp, edit); w.Code != http.StatusSeeOther || !strings.Contains(w.Header().Get("Location"), "n=1") {
 		t.Fatalf("blocking a voter: %d %s %s", w.Code, w.Header().Get("Location"), w.Body.String())
 	}
 	if w := vote(prabski, id["Jacque Oui"]); w.Code != http.StatusConflict {
 		t.Errorf("a blocked player voting: %d", w.Code)
+	}
+	ef = do(owner, "GET", "/", app.handleEditPollForm, pp, nil).Body.String()
+	if !strings.Contains(ef, `value="exclude" data-scope checked`) || !strings.Contains(ef, `name="pick" value="`+id["Mas Gembul"]+`">Mas Gembul`) ||
+		!strings.Contains(ef, `name="blocked" value="`+id["Prabski"]+`">Prabski`) || !strings.Contains(ef, "tetap jadi nominasi: Jacque Oui") {
+		t.Errorf("the edit form should show All except Mas Gembul, Prabski blocked, and Jacque locked in")
 	}
 	if !strings.Contains(do(prabski, "GET", "/", app.handlePoll, pp, nil).Body.String(), "Kamu tidak bisa memilih di voting ini") {
 		t.Errorf("a blocked player should be told they can't vote")
@@ -240,7 +278,7 @@ func TestPolls(t *testing.T) {
 
 	// A second poll with live results and public votes.
 	live := url.Values{"form_token": {newToken()}, "title": {"Paling sportif"}, "live_results": {"1"}, "public_votes": {"1"},
-		"nominee": {id["Bahlul"], id["Mas Gembul"]}, "closes_at": {"kemarin"}}
+		"scope": {"include"}, "pick": {id["Bahlul"], id["Mas Gembul"]}, "closes_at": {"kemarin"}}
 	if w := do(owner, "POST", "/", app.handleCreatePoll, pv, live); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("an unreadable closing time: %d", w.Code)
 	}

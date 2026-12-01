@@ -261,6 +261,9 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await page.fill('input[name=title]', lang === 'id' ? 'Pemain terbaik musim ini' : 'Player of the season');
     await page.fill('textarea[name=description]', lang === 'id' ? 'Pilih yang paling rajin datang dan mainnya bagus' : 'Pick the one who came most often and played well');
     await page.fill('input[name=closes_at]', closes);
+    await page.check('input[name=scope][value=exclude]');
+    await page.fill('[data-scope-pick] input[data-picker-input]', 'Si Lob');
+    await page.press('[data-scope-pick] input[data-picker-input]', 'Enter');
     await page.locator('main h1, main h2').first().click();
     await shot(lang, 'poll-new', page.locator('main section.card'));
     await submit('form.pollform button[type=submit]');

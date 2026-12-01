@@ -19,7 +19,8 @@
     <form method="post" action="/t/{{$t.Slug}}/polls/{{$p.ID}}/vote" class="stack voteform">
       <fieldset>
         <legend>{{if $d.MyVote}}{{.T "poll.change_legend"}}{{else}}{{.T "poll.pick_legend"}}{{end}}</legend>
-        <div class="att-grid">
+        {{if gt (len $d.Choices) 12}}<input type="search" class="namefilter" data-filter="#votechoices" placeholder="{{.T "poll.filter"}}" aria-label="{{.T "poll.filter"}}">{{end}}
+        <div class="att-grid" id="votechoices">
           {{range $d.Choices}}<label class="att"><input type="radio" name="nominee" value="{{.ID}}" required{{if eq .ID $d.MyVote}} checked{{end}}><span>{{.Name}}{{if eq .ID $d.MeID}} <span class="muted small">({{$.T "poll.you"}})</span>{{end}}</span></label>
           {{end}}
         </div>
@@ -38,14 +39,19 @@
   {{if $d.Winners}}<p class="pwinner"><span class="eyebrow">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</span><strong>{{range $i, $w := $d.Winners}}{{if $i}}, {{end}}{{$w}}{{end}}</strong> <span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.WinVotes 1) "one") "n")) $d.WinVotes}}</span></p>{{end}}
   {{if not $p.Closed}}{{if $p.Open}}<p class="muted small">{{if $p.LiveResults}}{{.T "poll.live_note"}}{{else}}{{.T "poll.admin_count_note"}}{{end}}</p>{{end}}{{end}}
   {{$top := 0}}{{with $d.Nominees}}{{$top = (index . 0).Votes}}{{end}}
+  {{if $d.Total}}
   <ol class="pollresult">
-    {{range $d.Nominees}}<li{{if and $p.Closed .Votes (eq .Rank 1)}} class="win"{{end}}>
+    {{range $d.Nominees}}{{if .Votes}}<li{{if and $p.Closed (eq .Rank 1)}} class="win"{{end}}>
       <span class="prank">{{.Rank}}</span><span class="pname">{{.Name}}</span>
       <progress max="{{if $top}}{{$top}}{{else}}1{{end}}" value="{{.Votes}}" aria-hidden="true"></progress>
       <span class="num">{{.Votes}}</span>
     </li>
-    {{end}}
+    {{end}}{{end}}
   </ol>
+  {{if $d.NoVotes}}<p class="muted small">{{.T "poll.no_votes_rest" $d.NoVotes}}</p>{{end}}
+  {{else}}
+  <p class="muted small">{{.T "poll.no_votes_yet"}}</p>
+  {{end}}
 </section>
 {{else if $p.Open}}
 <section class="card"><p class="muted small">{{.T "poll.hidden_note"}}</p></section>

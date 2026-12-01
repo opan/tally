@@ -82,7 +82,7 @@ form.inline { display: inline; margin: 0; }
 /* Forms */
 .stack { display: flex; flex-direction: column; gap: 14px; margin: 14px 0; }
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .9rem; }
-input[type=text], input[type=password], input[type=number], input[type=date], input[type=datetime-local], textarea, select {
+input[type=text], input[type=password], input[type=number], input[type=date], input[type=datetime-local], input[type=search], textarea, select {
   font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--ink); width: 100%; font-weight: 400;
   min-height: 46px; /* date inputs and selects otherwise differ in height */
@@ -630,7 +630,6 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .polls .pname a { color: inherit; text-decoration: none; }
 .polls .pname a:hover strong { text-decoration: underline; }
 .pmeta { display: block; margin-top: 2px; }
-label.att.locked { cursor: not-allowed; opacity: .85; }
 .pwinner { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; }
 .pwinner strong { font-size: 1.35rem; color: var(--gold-2); }
 .pollresult { list-style: none; padding: 0; margin: 0; }
@@ -648,3 +647,17 @@ label.att.locked { cursor: not-allowed; opacity: .85; }
 .reopen summary { cursor: pointer; color: var(--gold-2); }
 .polls .eyebrow { display: block; margin: 0 0 2px; }
 .polls .pmeta { font-weight: 400; }
+.scopepick { margin: 10px 0 0 28px; }
+.scopepick[hidden] { display: none; }
+.picker { display: flex; flex-direction: column; gap: 8px; }
+.pickrow { display: flex; gap: 8px; align-items: center; }
+.pickrow input { flex: 1 1 auto; min-width: 0; }
+.pickrow .btn[hidden] { display: none; }
+.pickchips:empty { display: none; }
+.pickchips li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-color: var(--gold); }
+.chipx { background: none; border: 0; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 2px 6px; cursor: pointer; border-radius: 999px; }
+.chipx:hover { color: var(--danger); }
+.blockvoters summary { cursor: pointer; }
+.blockvoters .picker { margin-top: 8px; }
+.namefilter { margin-bottom: 10px; }
+#votechoices label[hidden] { display: none; }

@@ -296,6 +296,14 @@ What shipped matches §4 to §7, with these differences:
 - **"Played in the season"** means points in the season or being ticked present at one of its
   play days.
 - **At least two nominees.** A poll with one nominee is refused.
+- **Choosing nominees** (opan, after a first look): instead of a checkbox per player, the form
+  has a scope, *Semua pemain musim ini* (default), *Semua, kecuali pemain di bawah* or *Hanya
+  pemain di bawah*, and a name picker: type a name, pick it, and it becomes a chip. Blocked
+  voters use the same picker. Without JavaScript the picker box takes names separated by
+  commas. The edit form picks whichever scope needs fewer names. A club with hundreds of
+  players only types the few that differ.
+- **Long lists elsewhere:** the vote form gets a name filter above 12 nominees, and the count
+  lists only nominees with votes, with one line for how many have none.
 - **Public votes follow the count.** When *Semua yang bisa melihat musim ini* is on but the
   result is still hidden, who voted for whom stays hidden too, since it would give the count
   away. It shows once the count does.
@@ -305,8 +313,8 @@ What shipped matches §4 to §7, with these differences:
   polls are read (Ringkasan, the season page, a poll page), with `closed_at = closes_at`. A
   vote checks the time inside its own transaction, so it's refused even if nothing has
   settled the poll yet. The home page leaves out polls past their time.
-- **Nominees with votes** show ticked and locked in the edit form; the store also refuses to
-  drop them.
+- **Nominees with votes** are named under the picker as staying; a scope that would leave
+  one out is refused with their names, and the store refuses it too.
 - **Blocking a voter who voted** is explained in the form's help text rather than a separate
   question; the removed votes are in the audit log and the notice says how many.
 - **Archived seasons:** archiving closes the season's open polls; new polls and reopening are
