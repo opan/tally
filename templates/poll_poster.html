@@ -1,0 +1,58 @@
+{{define "title"}}{{.T "poll.poster"}} &middot; {{.Data.Poll.Title}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{$t := .Data.Tally}}{{$d := .Data}}
+<div class="postertools">
+  <a class="btn small ghost" href="{{$d.PollURL}}">&larr; {{$d.Poll.Title}}</a>
+  <div class="pt-actions">
+    <button type="button" class="btn small" id="posterShare" hidden>{{.T "poster.share"}}</button>
+    <button type="button" class="btn primary small" id="posterDownload" data-filename="{{$d.Filename}}" data-busy="{{.T "poster.working"}}" data-failed="{{.T "poster.failed"}}">{{.T "poster.download"}}</button>
+  </div>
+</div>
+<p class="muted small">{{.T "poster.help"}}{{if $d.IsAdmin}} <a href="/t/{{$t.Slug}}/settings#poster">{{.T "poster.edit_branding"}}</a>{{end}}</p>
+
+<div class="poster-frame" id="posterFrame">
+  <div class="poster pollposter" id="poster">
+    <i class="pz-streak s1"></i><i class="pz-streak s2"></i><i class="pz-streak s3"></i><i class="pz-streak s4"></i><i class="pz-streak s5"></i>
+    {{if and $d.Board (hasPrefix $d.Board.Template "badminton")}}{{template "shuttle" "pz-shuttle-bg"}}{{end}}
+
+    <header class="pz-head">
+      <div class="pz-titles {{titleSize $d.Title1 $d.Title2}}">
+        {{if $d.Title1}}<div><span class="pz-t1">{{$d.Title1}}</span></div>{{end}}
+        {{if $d.Title2}}<div><span class="pz-t2">{{$d.Title2}}</span></div>{{end}}
+      </div>
+      <div class="pz-brand">
+        {{if $t.HasLogo}}<img class="pz-logo" src="/t/{{$t.Slug}}/logo?v={{$t.LogoVer}}" alt="">
+        {{else if and $d.Board (hasPrefix $d.Board.Template "badminton")}}<div class="pz-emblem">{{template "shuttle" "pz-shuttle"}}</div>{{end}}
+        {{if $d.Badge}}<div class="pz-badge">{{$d.Badge}}</div>{{end}}
+      </div>
+    </header>
+
+    {{with $d.Period}}
+    <div class="pz-season"><span class="pz-sname">{{.Name}}</span><span class="pz-bar"></span><span class="pz-range">({{$.MonthRange .StartsOn .EndsOn}})</span></div>
+    {{end}}
+
+    <section class="pw-main">
+      <div class="pw-award">{{$d.Poll.Title}}</div>
+      <svg class="pw-trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v6h10v6c0 8-6 14-13 15-2 5-5 8-7 9v6h8v8H22v-8h8v-6c-2-1-5-4-7-9-7-1-13-7-13-15v-6h10zm-4 12c0 4 2 7 5 8-1-3-1-5-1-8zm32 0h-4c0 3 0 5-1 8 3-1 5-4 5-8z" fill="currentColor"/></svg>
+      <div class="pw-label">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</div>
+      <div class="pw-winners{{if gt (len $d.Winners) 1}} tie{{end}}{{if gt (len $d.Winners) 2}} many{{end}}{{if $d.LongName}} long{{end}}">{{range $i, $n := $d.Winners}}{{if $i}}<span class="pw-amp">&amp;</span>{{end}}<span class="pw-name">{{$n}}</span>{{end}}</div>
+      <div class="pw-votes">{{.T (print "poll.votes_" (or (and (eq $d.WinVotes 1) "one") "n")) $d.WinVotes}}</div>
+    </section>
+
+    {{if $d.Runners}}
+    <section class="pw-runners">
+      <div class="pw-rlabel">{{.T "poll.poster_runners"}}</div>
+      {{range $d.Runners}}
+      <div class="pw-row r{{.Rank}}"><span class="pz-rank"><b>{{.Rank}}</b></span><span class="pw-rname">{{.Name}}</span><span class="pw-rvotes">{{$.T (print "poll.votes_" (or (and (eq .Votes 1) "one") "n")) .Votes}}</span></div>
+      {{end}}
+    </section>
+    {{end}}
+
+    <footer class="pz-foot">{{if $d.Footer}}<span>{{$d.Footer}}</span>{{end}}<span class="pz-rule"></span></footer>
+  </div>
+</div>
+{{end}}
+{{define "scripts"}}
+<script src="/static/vendor/html-to-image.js?v={{.AssetVer}}"></script>
+<script src="/static/poster.js?v={{.AssetVer}}"></script>
+{{end}}

@@ -291,6 +291,11 @@ func TestPolls(t *testing.T) {
 		t.Errorf("third voter: %d", w.Code)
 	}
 
+	// An open poll has no winner poster, even for admins.
+	if w := do(owner, "GET", "/", app.handlePollPoster, pp, nil); w.Code != http.StatusNotFound {
+		t.Errorf("poster of an open poll: %d", w.Code)
+	}
+
 	// Closing: no more votes, and the result is public.
 	if w := status("close"); !strings.Contains(w.Header().Get("Location"), "ok=poll_closed") {
 		t.Fatalf("close: %d %s", w.Code, w.Header().Get("Location"))
@@ -301,6 +306,15 @@ func TestPolls(t *testing.T) {
 	anon = do(nil, "GET", "/", app.handlePoll, pp, nil).Body.String()
 	if !strings.Contains(anon, `class="pollresult"`) || !strings.Contains(anon, "Pemenang (seri)") || strings.Contains(anon, "Siapa memilih siapa") {
 		t.Errorf("after closing a visitor should see the tied result but not who voted for whom")
+	}
+	if !strings.Contains(anon, `/polls/`+pollID+`/poster"`) {
+		t.Errorf("a closed poll should link to its winner poster")
+	}
+	poster := do(nil, "GET", "/", app.handlePollPoster, pp, nil)
+	if body := poster.Body.String(); poster.Code != http.StatusOK || !strings.Contains(body, "Pemenang (seri)") ||
+		!strings.Contains(body, `<span class="pw-name">Bahlul</span><span class="pw-amp">&amp;</span><span class="pw-name">Jacque Oui</span>`) ||
+		!strings.Contains(body, `data-filename="club-pemain-terbaik-musim-ini-musim-1.png"`) {
+		t.Errorf("winner poster: %d", poster.Code)
 	}
 	board := do(nil, "GET", "/t/club", app.handleTally, nil, nil).Body.String()
 	if !strings.Contains(board, `id="voting"`) || !strings.Contains(board, "Bahlul, Jacque Oui") {

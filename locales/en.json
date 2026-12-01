@@ -772,5 +772,8 @@
   "poll.reminder": "Please vote in *%s*!",
   "poll.reminder_closes": "Closes %s, %s at %s WIB.",
   "poll.reminder_who": "Not voted yet:",
-  "poll.reminder_copy": "Copy reminder"
+  "poll.reminder_copy": "Copy reminder",
+  "poll.poster": "Winner poster",
+  "poll.poster_open": "Winner poster",
+  "poll.poster_runners": "Runners-up"
 }

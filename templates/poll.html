@@ -37,7 +37,8 @@
 {{if $d.ShowCount}}
 <section class="card">
   <div class="cardhead"><h2>{{if $p.Closed}}{{.T "poll.result"}}{{else}}{{.T "poll.count"}}{{end}}</h2><span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.Total 1) "one") "n")) $d.Total}}</span></div>
-  {{if $d.Winners}}<p class="pwinner"><span class="eyebrow">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</span><strong>{{range $i, $w := $d.Winners}}{{if $i}}, {{end}}{{$w}}{{end}}</strong> <span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.WinVotes 1) "one") "n")) $d.WinVotes}}</span></p>{{end}}
+  {{if $d.Winners}}<p class="pwinner"><span class="eyebrow">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</span><strong>{{range $i, $w := $d.Winners}}{{if $i}}, {{end}}{{$w}}{{end}}</strong> <span class="muted small">{{.T (print "poll.votes_" (or (and (eq $d.WinVotes 1) "one") "n")) $d.WinVotes}}</span></p>
+  {{if $p.Closed}}<p><a class="btn small" href="/t/{{$t.Slug}}/polls/{{$p.ID}}/poster">{{.T "poll.poster_open"}}</a></p>{{end}}{{end}}
   {{if not $p.Closed}}{{if $p.Open}}<p class="muted small">{{if $p.LiveResults}}{{.T "poll.live_note"}}{{else}}{{.T "poll.admin_count_note"}}{{end}}</p>{{end}}{{end}}
   {{$top := 0}}{{with $d.Nominees}}{{$top = (index . 0).Votes}}{{end}}
   {{if $d.Total}}

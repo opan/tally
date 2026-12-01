@@ -772,5 +772,8 @@
   "poll.reminder": "Yuk isi voting *%s*!",
   "poll.reminder_closes": "Ditutup %s, %s pukul %s WIB.",
   "poll.reminder_who": "Belum memilih:",
-  "poll.reminder_copy": "Salin pengingat"
+  "poll.reminder_copy": "Salin pengingat",
+  "poll.poster": "Poster pemenang",
+  "poll.poster_open": "Poster pemenang",
+  "poll.poster_runners": "Runner-up"
 }
