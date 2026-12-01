@@ -20,6 +20,7 @@ type tallyVM struct {
 	Standings  []BoardRow
 	Results    []*Match // scored matches of the selected play day
 	HasPlayers bool
+	Polls      []PollSummary // RFC-010: the selected season's polls
 }
 
 func (a *App) handleTally(w http.ResponseWriter, r *http.Request) {
@@ -27,9 +28,18 @@ func (a *App) handleTally(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if vm, ok := a.loadBoard(w, r, tc); ok {
-		a.render(w, r, "tally", vm)
+	vm, ok := a.loadBoard(w, r, tc)
+	if !ok {
+		return
 	}
+	if vm.Period != nil {
+		var err error
+		if vm.Polls, err = a.seasonPolls(r, tc, vm.Period.ID); err != nil {
+			internalError(w, "season polls", err)
+			return
+		}
+	}
+	a.render(w, r, "tally", vm)
 }
 
 // loadBoard picks the season (?season=) and play day (?day=) and builds the

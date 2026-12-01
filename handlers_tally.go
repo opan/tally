@@ -262,12 +262,14 @@ var okNotices = map[string]bool{
 	"invite_sent": true, "invite_cancelled": true, "player_unlinked": true,
 	"invite_accept": true, "invite_decline": true, "invite_mute": true, "unmuted": true, "link_removed": true,
 	"fee_saved": true, "payment_saved": true, "payment_undone": true,
+	"poll_created": true, "poll_saved": true, "poll_opened": true, "poll_closed": true, "poll_reopened": true, "poll_deleted": true,
+	"vote_next": true, "vote_all_done": true, "vote_saved": true, "vote_changed": true,
 	"player_saved": true, "players_saved": true, "players_imported": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
 	"round_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
 }
 
 // countNotices say how many players a change touched when ?n= is set.
-var countNotices = map[string]bool{"level_renamed": true, "level_deleted": true, "players_saved": true, "players_imported": true}
+var countNotices = map[string]bool{"level_renamed": true, "level_deleted": true, "players_saved": true, "players_imported": true, "poll_saved": true}
 
 func okNotice(r *http.Request) string {
 	q := r.URL.Query()
@@ -292,6 +294,7 @@ func tallyPath(t *Tally, sub string) string { return "/t/" + t.Slug + sub }
 type dashboardVM struct {
 	Invites   []IncomingInvite // RFC-002: invites to be a player
 	Mine      []MyPlayer       // "Mabar saya": players linked to this account
+	Polls     []OpenPoll       // RFC-010: open polls waiting for this account's vote
 	Muted     []MutedTally
 	Notice    string
 	InviteErr string
@@ -319,6 +322,10 @@ func (a *App) renderDashboard(w http.ResponseWriter, r *http.Request, vm dashboa
 	}
 	if vm.Mine, err = a.store.MyPlayers(ctx, u.ID); err != nil {
 		internalError(w, "list my players", err)
+		return
+	}
+	if vm.Polls, err = a.store.PollsToVote(ctx, u.ID); err != nil {
+		internalError(w, "list polls to vote", err)
 		return
 	}
 	if vm.Muted, err = a.store.MutedTallies(ctx, u.ID); err != nil {
@@ -857,6 +864,7 @@ type periodVM struct {
 	Points    int
 	CanImport bool // points can be imported from a sheet into this season
 	Admin     bool // the site admin's read-only view
+	Polls     []PollSummary
 }
 
 // RoundHref links a play day: the admin page in the site admin's view.
@@ -929,6 +937,12 @@ func (a *App) periodPage(w http.ResponseWriter, r *http.Request, vm periodVM) {
 	for _, s := range stats {
 		vm.Plays += s.Plays
 		vm.Points += s.Points
+	}
+	if !vm.Admin {
+		if vm.Polls, err = a.seasonPolls(r, tc, p.ID); err != nil {
+			internalError(w, "season polls", err)
+			return
+		}
 	}
 	a.render(w, r, "period", vm)
 }
