@@ -13,6 +13,20 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// What an admin types for someone's aio account reaches the tally username
+// localUsername gave it.
+func TestTypedUsername(t *testing.T) {
+	sub := "a1b2c3d4-e5f6-0000-0000-000000000000"
+	for _, typed := range []string{"budi.santoso1234", "Budi-Santoso1234", " @budi.santoso1234 ", "budi_santoso1234"} {
+		if got, want := typedUsername(typed), localUsername("budi.santoso1234", sub); got != want {
+			t.Errorf("typedUsername(%q) = %q, want %q", typed, got, want)
+		}
+	}
+	if key := validateUsername(typedUsername("budi santoso")); key == "" {
+		t.Error("a space should still fail validation")
+	}
+}
+
 func TestLocalUsername(t *testing.T) {
 	cases := []struct{ preferred, want string }{
 		{"budi", "budi"},

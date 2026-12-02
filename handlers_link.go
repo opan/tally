@@ -64,7 +64,7 @@ func (a *App) handleSendInvite(w http.ResponseWriter, r *http.Request) {
 	defer done(&saved)
 
 	name := strings.Join(strings.Fields(r.FormValue("player")), " ")
-	username := normalizeUsername(strings.TrimPrefix(strings.TrimSpace(r.FormValue("username")), "@"))
+	username := typedUsername(r.FormValue("username"))
 	fail := func(key string, args ...any) {
 		tc.Err = tr(r, key, args...)
 		a.renderPlayers(w, r, playersVM{tallyCtx: tc, FLinkPlayer: name, FLinkUser: username, OpenLink: true}, http.StatusUnprocessableEntity)

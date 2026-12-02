@@ -1144,7 +1144,7 @@ func (a *App) handleAddAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	limitBody(w, r, maxFormBytes)
-	username := normalizeUsername(r.FormValue("username"))
+	username := typedUsername(r.FormValue("username"))
 	err := a.store.AddAdmin(r.Context(), tc.Tally.ID, u.ID, username)
 	var key string
 	switch {
