@@ -302,6 +302,10 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await post(pollURL + '/status', { action: 'close' });
     await go(pollURL);
     await shot(lang, 'poll-result', page.locator('section.card:has(.pollresult)'));
+    await go(pollURL + '/poster');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    await shot(lang, 'poll-poster', page.locator('#posterFrame'));
     await post(pollURL + '/delete', {});
     page = player;
     await pctx.close();

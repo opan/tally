@@ -841,5 +841,8 @@
   "poll.reminder_copy": "Salin pengingat",
   "roster.sample": "Unduh contoh file",
   "roster.sample_help": "Isi dengan daftar pemainmu, lalu unggah di bawah.",
-  "roster.sample_file": "contoh-pemain"
+  "roster.sample_file": "contoh-pemain",
+  "poll.poster": "Poster pemenang",
+  "poll.poster_open": "Poster pemenang",
+  "poll.poster_runners": "Runner-up"
 }

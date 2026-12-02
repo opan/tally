@@ -841,5 +841,8 @@
   "poll.reminder_copy": "Copy reminder",
   "roster.sample": "Download a sample file",
   "roster.sample_help": "Fill it with your players, then upload it below.",
-  "roster.sample_file": "sample-players"
+  "roster.sample_file": "sample-players",
+  "poll.poster": "Winner poster",
+  "poll.poster_open": "Winner poster",
+  "poll.poster_runners": "Runners-up"
 }

@@ -306,6 +306,10 @@
     can see the result and the winner. <strong>Reopen</strong> it if needed; votes already cast are kept. Archiving a
     season also closes its polls.</p>
   {{template "gimg" (dict "P" $P "N" "poll-result" "Alt" "A poll's result: the winner and each nominee's votes")}}
+  <p>A closed poll has a <strong>Winner poster</strong>, with the same titles and logo as the leaderboard poster: the
+    poll's name, the winner, and the runners-up to third place. Who voted for whom is never on it. An open poll has no
+    poster yet, so a winner is never announced early.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-poster" "Alt" "The winner poster: the poll's name, the winner and the runners-up")}}
   <h3>Other admins</h3>
   <p>In <em>Settings → Admins</em>, type their username. They have to {{if .Aio}}log in to Tally{{else}}sign up{{end}}
     once first. Admins can manage players, seasons, and matches; only the owner can add or remove admins. The owner can also hand the tally to one of the admins with <strong>Make owner</strong>; the old owner stays on as an admin.</p>

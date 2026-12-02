@@ -409,6 +409,30 @@ label.award input { width: 4.5em; flex: none; text-align: center; font-weight: 7
 .pz-empty { padding: 80px 0; text-align: center; color: #aaa; font-size: 30px; }
 .pz-foot { position: absolute; left: 90px; right: 0; bottom: 56px; display: flex; align-items: center; gap: 24px; color: var(--pz-gold); font-size: 22px; font-weight: 600; letter-spacing: 9px; text-transform: uppercase; white-space: nowrap; }
 .pz-foot .pz-rule { flex: 0 0 220px; margin: 0; }
+/* Winner poster (RFC-010): the poll title, the winner large, the runners-up to third place. */
+.pw-main { position: relative; margin: 40px 70px 0; padding: 44px 40px 46px; border: 2px solid rgba(217, 180, 74, .65); border-radius: 26px;
+  background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(217, 180, 74, .16), transparent 70%), rgba(10, 10, 12, .55);
+  display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pw-award { font-style: italic; font-weight: 900; font-size: 46px; text-transform: uppercase; letter-spacing: 1px; line-height: 1.05; max-width: 100%; overflow-wrap: anywhere; }
+.pw-trophy { width: 120px; height: 120px; margin: 28px 0 8px; color: var(--pz-gold); filter: drop-shadow(0 6px 18px rgba(217, 180, 74, .35)); }
+.pw-label { color: var(--pz-gold); font-weight: 800; font-size: 28px; letter-spacing: 8px; text-transform: uppercase; }
+.pw-winners { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 48px; margin-top: 12px; max-width: 100%; }
+.pw-name { font-style: italic; font-weight: 900; font-size: 104px; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; padding: 0 10px;
+  background-image: linear-gradient(180deg, var(--pz-gold-2) 0%, var(--pz-gold) 55%, var(--pz-gold-3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pw-winners.tie { flex-direction: column; align-items: center; gap: 0; }
+.pw-amp { color: var(--pz-gold); font-size: 34px; font-weight: 800; line-height: 1.2; }
+.pw-winners.tie .pw-name, .pw-winners.long .pw-name { font-size: 76px; }
+.pw-winners.many .pw-name, .pw-winners.tie.long .pw-name { font-size: 56px; }
+.pw-votes { margin-top: 14px; font-size: 32px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #e8e8ea; }
+.pw-runners { margin: 34px 70px 0; }
+.pw-rlabel { color: var(--pz-gold); font-weight: 800; font-size: 26px; letter-spacing: 6px; text-transform: uppercase; margin: 0 0 14px 8px; }
+.pw-row { display: grid; grid-template-columns: 150px 1fr 200px; align-items: center; height: 66px; margin-bottom: 10px; border-radius: 12px;
+  background: linear-gradient(90deg, #1b1b1f, #121214 70%, #0e0e10); box-shadow: inset 0 0 0 1px rgba(217, 180, 74, .25); }
+.pw-row .pz-rank b { font-size: 40px; }
+.pw-row.r2 .pz-rank b { background: linear-gradient(160deg, #f4f5f7, #bfc2c8 50%, #868991); color: #111; }
+.pw-row.r3 .pz-rank b { background: linear-gradient(160deg, #f0c09a, #c98a5a 50%, #8f5a34); color: #1a0f07; }
+.pw-rname { padding-left: 40px; font-weight: 700; font-size: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-rvotes { text-align: center; font-weight: 800; font-size: 30px; border-left: 1px solid rgba(255, 255, 255, .14); }
 
 @media (max-width: 640px) {
   .steps { grid-template-columns: 1fr; }

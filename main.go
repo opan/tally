@@ -127,6 +127,7 @@ func main() {
 	mux.HandleFunc("GET /t/{slug}/periods/{id}/polls/new", app.handleNewPollForm)
 	mux.HandleFunc("POST /t/{slug}/periods/{id}/polls/new", app.handleCreatePoll)
 	mux.HandleFunc("GET /t/{slug}/polls/{pid}", app.handlePoll)
+	mux.HandleFunc("GET /t/{slug}/polls/{pid}/poster", app.handlePollPoster)
 	mux.HandleFunc("POST /t/{slug}/polls/{pid}/vote", app.handleVote)
 	mux.HandleFunc("GET /t/{slug}/polls/{pid}/edit", app.handleEditPollForm)
 	mux.HandleFunc("POST /t/{slug}/polls/{pid}/edit", app.handleEditPoll)

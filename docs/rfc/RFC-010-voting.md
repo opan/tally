@@ -283,7 +283,7 @@ CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nomine
 - [x] This RFC, with the answers to §9.
 - [x] PR 1: the tables, creating and editing polls, voting, closing (by hand and at a set
       time), blocked voters, results, the season card, Mabar saya, metrics, guide, tests (§11).
-- [ ] PR 2: the winner poster (§4.6), with its guide section.
+- [x] PR 2: the winner poster (§4.6), with its guide section (§12).
 - [ ] Later, if asked: polls outside a season.
 
 ## 11. As built (PR 1)
@@ -337,3 +337,17 @@ What shipped matches §4 to §7, with these differences:
   `tally.poll_votes{action=cast|changed}`.
 - **Guide:** a **Voting** section in ID and EN, after *Menghubungkan pemain ke akun*, with five
   screenshots (`poll-new`, `poll-home`, `poll-vote`, `poll-manage`, `poll-result`).
+
+## 12. As built (PR 2)
+
+- **Page:** `GET /t/{slug}/polls/{pid}/poster`, for anyone who can see the poll. It's 404 for
+  an open poll (live results or not) and for a closed poll without votes. The poll's result
+  card links to it as **Poster pemenang**.
+- **Layout:** the leaderboard poster's frame, branding and export (`poster.js`, PNG 1024×1536):
+  titles, badge or logo, season and footer; then a card with the poll title, a trophy,
+  *Pemenang* and the winner large with the vote count; then *Runner-up*, the nominees ranked
+  2 and 3 with votes (at most six, for ties).
+- **Ties:** *Pemenang (seri)* with the names stacked and an "&" between them, all at one size;
+  a name over 16 characters makes every winner's name smaller.
+- **File name:** `<tally slug>-<poll title>-<season>.png`, the parts slugged like tally links.
+- **Guide:** a paragraph and the `poll-poster` screenshot after the result.

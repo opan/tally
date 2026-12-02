@@ -307,6 +307,10 @@
     memilih, dan hasil serta pemenangnya terlihat oleh semua. Kalau perlu, <strong>Buka lagi</strong>; suara yang sudah
     masuk tetap ada. Mengarsipkan musim juga menutup votingnya.</p>
   {{template "gimg" (dict "P" $P "N" "poll-result" "Alt" "Hasil voting: pemenang dan jumlah suara tiap nominasi")}}
+  <p>Voting yang sudah ditutup punya <strong>Poster pemenang</strong>, dengan judul dan logo yang sama seperti poster
+    peringkat: nama voting, pemenangnya, dan runner-up sampai peringkat ketiga. Siapa memilih siapa tidak ada di poster.
+    Voting yang masih dibuka belum punya poster, supaya pemenang tidak diumumkan terlalu cepat.</p>
+  {{template "gimg" (dict "P" $P "N" "poll-poster" "Alt" "Poster pemenang: judul voting, nama pemenang, dan runner-up")}}
   <h3>Admin lain</h3>
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>
