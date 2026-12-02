@@ -1,0 +1,81 @@
+{{define "title"}}{{.T "roster.title"}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$t := .Data.Tally}}{{$d := .Data}}
+<p class="small"><a href="/t/{{$t.Slug}}/players">&larr; {{.T "tab.players"}}</a></p>
+
+{{if not $d.Preview}}
+<section class="card">
+  <h2>{{.T "roster.title"}}</h2>
+  <p class="muted">{{.T "roster.intro"}}</p>
+  <ul class="small importrules">
+    <li>{{.T "roster.rule_columns"}}</li>
+    <li>{{if $d.Levels}}{{.T "roster.rule_levels" (join $d.Levels ", ")}}{{else}}{{.T "roster.rule_no_levels"}} <a href="/t/{{$t.Slug}}/settings#level">{{.T "profile.no_levels"}}</a>{{end}}</li>
+    <li>{{.T "roster.rule_values"}}</li>
+    <li>{{.T "roster.rule_match"}}</li>
+  </ul>
+  <p class="small"><a class="btn small" href="/t/{{$t.Slug}}/players/import/sample" download>{{.T "roster.sample"}}</a> <span class="muted">{{.T "roster.sample_help"}}</span></p>
+  <form method="post" action="/t/{{$t.Slug}}/players/import" enctype="multipart/form-data" class="stack">
+    <label>{{.T "import.file"}}
+      <input type="file" name="sheet" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    </label>
+    <p class="muted small">{{.T "import.file_help"}}</p>
+    <button type="submit" class="btn primary">{{.T "import.preview"}}</button>
+  </form>
+</section>
+{{else}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "import.preview_title"}}</h2><span class="muted small">{{$d.File}}</span></div>
+  <p class="muted small">{{.T "roster.columns"}} {{range $i, $c := $d.Columns}}{{if $i}}, {{end}}{{$.T (print "roster.col." $c)}}{{end}}</p>
+  <div class="stats">
+    <div class="stat"><span class="lbl">{{.T "roster.stat_new"}}</span><span class="val">{{len $d.New}}</span></div>
+    <div class="stat"><span class="lbl">{{.T "roster.stat_changed"}}</span><span class="val">{{len $d.Changed}}</span></div>
+    <div class="stat"><span class="lbl">{{.T "roster.stat_same"}}</span><span class="val">{{$d.Same}}</span></div>
+    <div class="stat"><span class="lbl">{{.T "roster.stat_skipped"}}</span><span class="val">{{len $d.Skipped}}</span></div>
+  </div>
+</section>
+
+{{if $d.Skipped}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "roster.skipped_title"}}</h2><span class="muted small">{{len $d.Skipped}}</span></div>
+  <p class="muted small">{{.T "roster.skipped_help"}}</p>
+  <ul class="importnotes">{{range $d.Skipped}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{end}}
+
+{{if $d.New}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "import.new_players"}}</h2><span class="muted small">{{len $d.New}}</span></div>
+  <ul class="rows roster">
+    {{range $d.New}}<li class="prow"><span class="pname">{{.Name}}{{template "pbadges" (dict "P" $ "Pl" .)}}</span></li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if $d.Changed}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "roster.changed_title"}}</h2><span class="muted small">{{len $d.Changed}}</span></div>
+  <ul class="rows">
+    {{range $d.Changed}}<li class="prow"><span class="pname"><strong>{{.Name}}</strong> <span class="muted small rchanges">{{range $i, $c := .Changes}}{{if $i}} · {{end}}{{$c}}{{end}}</span></span></li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="card">
+  {{if or $d.New $d.Changed}}
+  <form method="post" action="/t/{{$t.Slug}}/players/import/confirm" class="rosterconfirm">
+    <input type="hidden" name="form_token" value="{{formToken}}">
+    <input type="hidden" name="payload" value="{{$d.Payload}}">
+    <div class="actions">
+      <button type="submit" class="btn primary">{{.T "roster.confirm" (len $d.New) (len $d.Changed)}}</button>
+      <a class="btn ghost" href="/t/{{$t.Slug}}/players/import">{{.T "common.cancel"}}</a>
+    </div>
+  </form>
+  {{else}}
+  <p class="muted">{{.T "roster.nothing"}}</p>
+  <a class="btn" href="/t/{{$t.Slug}}/players/import">{{.T "import.again"}}</a>
+  {{end}}
+</section>
+{{end}}
+{{end}}
+

@@ -228,6 +228,31 @@
   </ul>
   {{template "gimg" (dict "P" $P "N" "player-edit" "Alt" "Menu Ubah pemain: ganti nama, lalu level, jenis kelamin, dan status")}}
   {{template "gimg" (dict "P" $P "N" "levels" "Alt" "Setelan → Level: daftar level dan jumlah pemainnya")}}
+  <h3 id="cari-pemain">Mencari dan mengubah banyak pemain sekaligus</h3>
+  <p>Di atas daftar <em>Pemain</em> ada kotak <strong>Cari nama</strong> dan pilihan level, jenis kelamin, dan status.
+    Pilih <em>… belum diisi</em> untuk menemukan pemain yang belum dilengkapi. Hitungannya berubah jadi mis.
+    <em>4 dari 12 pemain</em>; <strong>Hapus filter</strong> menampilkan semuanya lagi. Alamat halamannya ikut
+    berubah, jadi daftar yang sudah disaring bisa disimpan sebagai bookmark.</p>
+  <p>Untuk mengubah banyak pemain: centang kotak di depan namanya (atau <strong>Pilih semua yang tampil</strong>),
+    pilih level atau status di bagian bawah daftar, lalu tekan <strong>Simpan untuk yang dipilih</strong>. Yang tidak
+    dipilih (<em>tidak diubah</em>) tetap seperti semula untuk tiap pemain.</p>
+  {{template "gimg" (dict "P" $P "N" "player-bulk" "Alt" "Daftar pemain disaring ke tamu, dua dicentang, dengan pilihan level dan status di bawahnya")}}
+  <h3 id="impor-pemain">Impor daftar pemain dari Excel</h3>
+  <p>Kalau daftar anggota sudah ada di spreadsheet, tekan <strong>Impor dari Excel</strong> di kartu
+    <em>Tambah pemain</em> lalu unggah file .xlsx-nya. Belum punya file? <strong>Unduh contoh file</strong> di halaman
+    itu berisi baris judul dan tiga contoh pemain; ganti dengan daftarmu. Sheet pertama dibaca, dan salah satu dari 10
+    baris pertama harus jadi baris judul:</p>
+  <ul>
+    <li><strong>Nama</strong> (wajib), lalu boleh juga <strong>Level</strong>, <strong>L/P</strong> (atau
+      <em>Gender</em>, <em>Jenis kelamin</em>), dan <strong>Status</strong> (<em>Anggota</em> atau <em>Tamu</em>).
+      Kolom lain, mis. nomor HP, diabaikan dan tidak disimpan.</li>
+    <li>Pemain dicocokkan lewat nama. Nama baru ditambahkan; pemain yang sudah ada diperbarui. Sel kosong tidak
+      menghapus isian yang sudah ada.</li>
+    <li>Level harus sudah ada di <em>Setelan → Level</em> (huruf besar/kecil tidak masalah).</li>
+  </ul>
+  <p>Sebelum disimpan, Tally menampilkan pratinjau: pemain baru, yang berubah (mis. <em>Level: B → B+</em>), dan
+    baris yang dilewati beserta alasannya. Tekan <strong>Simpan</strong> untuk menyimpan semuanya sekaligus.</p>
+  {{template "gimg" (dict "P" $P "N" "roster-import" "Alt" "Pratinjau impor daftar pemain: jumlah, baris yang dilewati, pemain baru, dan yang diperbarui")}}
   <h3>Musim baru</h3>
   <p>Di menu <em>Musim</em>. Musim lama tetap tersimpan dan bisa dilihat dari pilihan <em>Musim</em> di papan peringkat.
     Tekan nama musim untuk melihat semua minggunya: hari main tiap minggu, jumlah pemain, main, poin, dan yang teratas.</p>
@@ -290,8 +315,9 @@
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>
   <h3>Siapa yang bisa melihat</h3>
-  <p><strong>Siapa saja yang punya tautan</strong> (bawaan) atau <strong>hanya admin</strong>. Pemain yang
-    terhubung ke akun juga bisa membuka tally hanya-admin, tanpa bisa mengubah apa pun.</p>
+  <p><strong>Siapa saja yang punya tautan</strong> (bawaan) atau <strong>admin dan pemain terhubung</strong>. Dengan
+    pilihan kedua, orang lain (termasuk akun yang belum <a href="#hubungkan">terhubung ke pemain</a>) tidak bisa membuka
+    tally ini. Pemain yang terhubung hanya bisa melihat, tanpa bisa mengubah apa pun.</p>
   {{template "gimg" (dict "P" $P "N" "visibility" "Alt" "Pengaturan nama, deskripsi, dan siapa yang bisa melihat")}}
   <h3>Membagikan tautan</h3>
   <p>Tautan ada di bagian bawah <em>Ringkasan</em>; tekan <strong>Salin</strong> lalu kirim ke grup.</p>

@@ -259,3 +259,240 @@ func (s *Store) DeleteLevel(ctx context.Context, tallyID, actorID, name string) 
 		return slices.Delete(levels, i, i+1), name, "", nil
 	})
 }
+
+// --- RFC-006 PR 2: many players at once ---
+
+// maxRosterBatch caps a bulk edit and the rows of a member list import.
+const maxRosterBatch = 1000
+
+// noLevel is the "not set" choice in the Pemain filters and the bulk bar; a
+// level can't be named "-".
+const noLevel = "-"
+
+// ProfileChange is a bulk edit: a nil field stays as each player has it.
+type ProfileChange struct {
+	Level      *string
+	Gender     *string
+	Membership *string
+}
+
+func (c ProfileChange) empty() bool { return c.Level == nil && c.Gender == nil && c.Membership == nil }
+
+func (c ProfileChange) apply(p Profile) Profile {
+	if c.Level != nil {
+		p.Level = *c.Level
+	}
+	if c.Gender != nil {
+		p.Gender = *c.Gender
+	}
+	if c.Membership != nil {
+		p.Membership = *c.Membership
+	}
+	return p
+}
+
+// rosterEntry is one player in a bulk change's audit entry.
+type rosterEntry struct {
+	ID      string `json:"id,omitempty"`
+	Name    string `json:"name"`
+	Profile `json:"profile"`
+}
+
+// rosterLocked loads the tally's players with their profiles and locks them.
+func rosterLocked(ctx context.Context, tx pgx.Tx, tallyID string) ([]Participant, error) {
+	rows, err := tx.Query(ctx,
+		`SELECT id, display_name, active, level, gender, membership FROM participants
+		 WHERE tally_id = $1 ORDER BY lower(display_name) FOR UPDATE`, tallyID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Participant, error) {
+		var p Participant
+		err := row.Scan(&p.ID, &p.Name, &p.Active, &p.Level, &p.Gender, &p.Membership)
+		return p, err
+	})
+}
+
+func setProfile(ctx context.Context, tx pgx.Tx, tallyID, id string, p Profile) error {
+	_, err := tx.Exec(ctx,
+		`UPDATE participants SET level = $3, gender = $4, membership = $5 WHERE tally_id = $1 AND id = $2`,
+		tallyID, id, p.Level, p.Gender, p.Membership)
+	return err
+}
+
+// BulkSetProfile applies c to the given players of the tally (ids from other
+// tallies are ignored) and returns how many changed. The change is audited as
+// one entry listing each player before and after.
+func (s *Store) BulkSetProfile(ctx context.Context, tallyID, actorID string, ids []string, c ProfileChange) (int, error) {
+	if (c.Gender != nil && !validGender(*c.Gender)) || (c.Membership != nil && !validMembership(*c.Membership)) {
+		return 0, ErrBadProfile
+	}
+	pick := map[string]bool{}
+	for _, id := range ids {
+		pick[id] = true
+	}
+	changed := 0
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		levels, err := lockLevels(ctx, tx, tallyID)
+		if err != nil {
+			return err
+		}
+		if c.Level != nil && *c.Level != "" && !slices.Contains(levels, *c.Level) {
+			return ErrUnknownLevel
+		}
+		players, err := rosterLocked(ctx, tx, tallyID)
+		if err != nil {
+			return err
+		}
+		var before, after []rosterEntry
+		for _, p := range players {
+			if !pick[p.ID] {
+				continue
+			}
+			next := c.apply(p.Profile)
+			if next == p.Profile {
+				continue
+			}
+			if err := setProfile(ctx, tx, tallyID, p.ID, next); err != nil {
+				return err
+			}
+			before = append(before, rosterEntry{ID: p.ID, Name: p.Name, Profile: p.Profile})
+			after = append(after, rosterEntry{ID: p.ID, Name: p.Name, Profile: next})
+		}
+		changed = len(after)
+		if changed == 0 {
+			return nil
+		}
+		return audit(ctx, tx, tallyID, actorID, "update", "players", tallyID, before, after)
+	})
+	return changed, err
+}
+
+// RosterRow is one row of a member list import. An empty field leaves the
+// player's value as it is.
+type RosterRow struct {
+	Name string
+	Profile
+}
+
+// rosterItem is a player the import adds or changes.
+type rosterItem struct {
+	ID     string // "" for a new player
+	Name   string // the player's name in tally (an existing player keeps theirs)
+	Before Profile
+	After  Profile
+}
+
+// rosterPlan is what a member list import will do.
+type rosterPlan struct {
+	New     []rosterItem
+	Changed []rosterItem
+	Same    int // rows that match a player and change nothing
+}
+
+// planRoster matches rows to players by name (case and spaces ignored, as
+// adding players does) and works out each change. Every level must already be
+// one of levels (ErrUnknownLevel).
+func planRoster(players []Participant, levels []string, rows []RosterRow) (rosterPlan, error) {
+	var plan rosterPlan
+	byName := map[string]Participant{}
+	for _, p := range players {
+		byName[strings.ToLower(normName(p.Name))] = p
+	}
+	merge := func(p Profile, row Profile) Profile {
+		if row.Level != "" {
+			p.Level = row.Level
+		}
+		if row.Gender != "" {
+			p.Gender = row.Gender
+		}
+		if row.Membership != "" {
+			p.Membership = row.Membership
+		}
+		return p
+	}
+	for _, row := range rows {
+		if !validGender(row.Gender) || !validMembership(row.Membership) {
+			return rosterPlan{}, ErrBadProfile
+		}
+		if row.Level != "" && !slices.Contains(levels, row.Level) {
+			return rosterPlan{}, ErrUnknownLevel
+		}
+		p, ok := byName[strings.ToLower(row.Name)]
+		if !ok {
+			plan.New = append(plan.New, rosterItem{Name: row.Name, After: row.Profile})
+			continue
+		}
+		next := merge(p.Profile, row.Profile)
+		if next == p.Profile {
+			plan.Same++
+			continue
+		}
+		plan.Changed = append(plan.Changed, rosterItem{ID: p.ID, Name: p.Name, Before: p.Profile, After: next})
+	}
+	return plan, nil
+}
+
+// PlanRoster is planRoster against the tally as it is now, for the preview.
+func (s *Store) PlanRoster(ctx context.Context, tallyID string, rows []RosterRow) (rosterPlan, error) {
+	players, err := s.ListRoster(ctx, tallyID)
+	if err != nil {
+		return rosterPlan{}, err
+	}
+	levels, err := s.TallyLevels(ctx, tallyID)
+	if err != nil {
+		return rosterPlan{}, err
+	}
+	return planRoster(players, levels, rows)
+}
+
+// ImportRoster adds and updates players from a member list in one
+// transaction, planned again against the locked tally, and audits it as one
+// entry. A name added by someone else meanwhile gives ErrNameTaken.
+func (s *Store) ImportRoster(ctx context.Context, tallyID, actorID string, rows []RosterRow, file string) (rosterPlan, error) {
+	var plan rosterPlan
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		levels, err := lockLevels(ctx, tx, tallyID)
+		if err != nil {
+			return err
+		}
+		players, err := rosterLocked(ctx, tx, tallyID)
+		if err != nil {
+			return err
+		}
+		if plan, err = planRoster(players, levels, rows); err != nil {
+			return err
+		}
+		added := make([]rosterEntry, 0, len(plan.New))
+		for i, it := range plan.New {
+			var id string
+			err := tx.QueryRow(ctx,
+				`INSERT INTO participants (tally_id, display_name, level, gender, membership) VALUES ($1, $2, $3, $4, $5)
+				 ON CONFLICT (tally_id, lower(display_name)) DO NOTHING RETURNING id`,
+				tallyID, it.Name, it.After.Level, it.After.Gender, it.After.Membership).Scan(&id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNameTaken
+			}
+			if err != nil {
+				return err
+			}
+			plan.New[i].ID = id
+			added = append(added, rosterEntry{ID: id, Name: it.Name, Profile: it.After})
+		}
+		var before, after []rosterEntry
+		for _, it := range plan.Changed {
+			if err := setProfile(ctx, tx, tallyID, it.ID, it.After); err != nil {
+				return err
+			}
+			before = append(before, rosterEntry{ID: it.ID, Name: it.Name, Profile: it.Before})
+			after = append(after, rosterEntry{ID: it.ID, Name: it.Name, Profile: it.After})
+		}
+		if len(added) == 0 && len(after) == 0 {
+			return nil
+		}
+		return audit(ctx, tx, tallyID, actorID, "import", "players", tallyID,
+			map[string]any{"changed": before},
+			map[string]any{"file": file, "added": added, "changed": after})
+	})
+	return plan, err
+}

@@ -239,6 +239,43 @@ document.addEventListener('input', function (e) {
   el.setSelectionRange(i, i);
 });
 
+// Pemain filters (RFC-006): a changed picker searches right away; the button
+// stays for typed names and for pages without JS.
+document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
+  form.addEventListener('change', function (e) {
+    if (e.target.tagName === 'SELECT') form.submit();
+  });
+});
+
+// Pemain bulk bar: count the ticked players, and offer "select all shown".
+(function () {
+  var bar = document.getElementById('bulk');
+  if (!bar) return;
+  var picks = document.querySelectorAll('input.pick[form=bulk]');
+  var label = bar.querySelector('[data-bulk-count]');
+  var all = document.querySelector('[data-pick-all]');
+  var allBox = all && all.querySelector('input');
+  function update() {
+    var n = 0;
+    picks.forEach(function (cb) { if (cb.checked) n++; });
+    label.textContent = n ? label.getAttribute('data-some').replace('%d', n) : label.getAttribute('data-none');
+    bar.classList.toggle('has-picks', n > 0);
+    if (allBox) {
+      allBox.checked = n > 0 && n === picks.length;
+      allBox.indeterminate = n > 0 && n < picks.length;
+    }
+  }
+  picks.forEach(function (cb) { cb.addEventListener('change', update); });
+  if (all && picks.length > 1) {
+    all.hidden = false;
+    allBox.addEventListener('change', function () {
+      picks.forEach(function (cb) { cb.checked = allBox.checked; });
+      update();
+    });
+  }
+  update();
+})();
+
 // Poll form (RFC-010): the name pickers. Picking a name from the list (or
 // typing it and pressing Enter or Tambah) adds a chip with a hidden id; the
 // box itself only carries names typed without a match, which the server

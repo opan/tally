@@ -37,7 +37,7 @@ func limitBody(w http.ResponseWriter, r *http.Request, max int64) {
 	r.Body = http.MaxBytesReader(w, r.Body, max)
 }
 
-var pageNames = []string{"landing", "login", "register", "autherror", "panduan", "dashboard", "notfound", "tally", "players", "periods", "period", "period_edit", "period_import", "settings", "play", "round", "match_edit", "poster", "player", "admin", "adminuser", "admintally", "adminday", "adminerror", "akun", "payments", "poll", "poll_edit", "poll_poster"}
+var pageNames = []string{"landing", "login", "register", "autherror", "panduan", "dashboard", "notfound", "tally", "players", "players_import", "periods", "period", "period_edit", "period_import", "settings", "play", "round", "match_edit", "poster", "player", "admin", "adminuser", "admintally", "adminday", "adminerror", "akun", "payments", "poll", "poll_edit", "poll_poster"}
 
 // pageExtras are additional template files a page needs.
 var pageExtras = map[string][]string{
@@ -66,6 +66,7 @@ var templateFuncs = template.FuncMap{
 	},
 	"fmt1":      func(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) },
 	"hasPrefix": strings.HasPrefix,
+	"join":      strings.Join,
 	// titleSize shrinks the poster title when its longer line won't fit.
 	"titleSize": func(a, b string) string {
 		n := max(utf8.RuneCountInString(a), utf8.RuneCountInString(b))
