@@ -37,6 +37,15 @@ func normalizeUsername(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
 }
 
+// typedUsername reads a username an admin typed to name someone else's
+// account (an invite, a new admin). aio allows "." and "-" in usernames and
+// tally turns them into "_" (see localUsername), so the aio spelling the
+// person knows finds their tally account too. A leading "@" is dropped.
+func typedUsername(s string) string {
+	s = normalizeUsername(strings.TrimPrefix(strings.TrimSpace(s), "@"))
+	return strings.NewReplacer(".", "_", "-", "_").Replace(s)
+}
+
 // validateUsername returns an i18n key, or "" when valid.
 func validateUsername(s string) string {
 	switch {

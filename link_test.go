@@ -275,8 +275,9 @@ func TestPlayerLinkPages(t *testing.T) {
 		t.Fatalf("non-admin sending an invite: %d", w.Code)
 	}
 
-	// The second send replaced the first, so re-invite Ana to her account.
-	send("ana_u")
+	// The second send replaced the first, so re-invite Ana to her account,
+	// typed the way aio spells it: "-" reaches tally's "_" (ana_u).
+	send("Ana-U")
 	home := do(f.ana, "GET", app.handleHome, "/", nil, nil)
 	if home.Code != http.StatusOK || !strings.Contains(home.Body.String(), "/invites/") {
 		t.Fatalf("home page without the invite: %d", home.Code)
