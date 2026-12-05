@@ -569,8 +569,13 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .wd-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wd-main a { color: var(--ink); text-decoration: none; }
 .wd-main a:hover { color: var(--gold-2); text-decoration: underline; }
-.seasonhint p { margin: 0; font-size: .92rem; }
-.seasonhint .warn { color: var(--danger); }
+/* The play page's season, shown as a heading under "Mulai hari main". */
+.seasonhint { margin: 12px 0 14px; }
+.seasonpick { border-left: 3px solid var(--gold); padding: 2px 0 2px 12px; }
+.seasonpick p { margin: 0; }
+.seasonpick .eyebrow { font-size: .72rem; }
+.seasonpick h3 { margin: 2px 0 4px; font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.seasonhint .warn { margin: 0; color: var(--danger); font-weight: 600; }
 @media (max-width: 520px) {
   .scoreform { grid-template-columns: 1fr auto; }
   .extraform { grid-template-columns: 7em 1fr; }
