@@ -32,18 +32,20 @@
 {{end}}
 <section class="card" id="mulai">
   <h2>{{.T "play.start_title"}}</h2>
+  {{/* The season the chosen date falls in, as the card's heading; app.js swaps it when the date changes. */}}
+  <div class="seasonhint" data-season-hint="playDate">
+    {{range .Data.Periods}}
+    <div class="seasonpick" data-from="{{iso .StartsOn}}" data-to="{{iso .EndsOn}}"{{if ne .ID $.Data.Season}} hidden{{end}}>
+      <p class="eyebrow">{{$.T "play.season_is"}}</p>
+      <h3>{{.Name}}</h3>
+      <p class="muted small">{{$.Date .StartsOn}} – {{$.Date .EndsOn}} &middot; <a href="/t/{{$t.Slug}}/periods/{{.ID}}">{{$.T "period.details"}}</a></p>
+    </div>
+    {{end}}
+    <p class="warn" data-none{{if .Data.Season}} hidden{{end}}>{{.T "play.season_none"}} <a href="{{.Data.BoardPath "/periods"}}">{{.T "play.season_manage"}}</a></p>
+  </div>
   <p class="muted small">{{.T "play.start_help"}}</p>
   <form method="post" action="{{.Data.BoardPath "/rounds"}}" class="stack startday">
     <label>{{.T "play.date"}}<input type="date" name="played_on" id="playDate" value="{{.Data.FDate}}" required></label>
-    <div class="seasonhint" data-season-hint="playDate">
-      {{range .Data.Periods}}
-      <p data-from="{{iso .StartsOn}}" data-to="{{iso .EndsOn}}"{{if ne .ID $.Data.Season}} hidden{{end}}>
-        {{$.T "play.season_is"}} <strong>{{.Name}}</strong> <span class="muted">({{$.Date .StartsOn}} – {{$.Date .EndsOn}})</span>
-        &middot; <a href="/t/{{$t.Slug}}/periods/{{.ID}}">{{$.T "period.details"}}</a>
-      </p>
-      {{end}}
-      <p class="warn" data-none{{if .Data.Season}} hidden{{end}}>{{.T "play.season_none"}} <a href="{{.Data.BoardPath "/periods"}}">{{.T "play.season_manage"}}</a></p>
-    </div>
     <button type="submit" class="btn primary">{{.T "play.start_submit"}}</button>
   </form>
 </section>
