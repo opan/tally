@@ -153,7 +153,18 @@ p { margin: 0 0 10px; }
 .langs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langs a { padding: 2px 9px; font-size: .78rem; font-weight: 700; color: var(--muted); }
 .langs a.on { background: var(--gold-fill); color: var(--gold-ink); }
-.themes a { display: inline-flex; align-items: center; padding: 3px 7px; }
+/* One theme button: the sun while the page is dark, the moon while it is light.
+   Both links are in the page; CSS shows the one for the look in use, which
+   without a cookie depends on the device setting. */
+.themetoggle a { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+.themetoggle a:hover { color: var(--ink); }
+.themetoggle .to-dark { display: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme=dark]) .themetoggle .to-light { display: none; }
+  :root:not([data-theme=dark]) .themetoggle .to-dark { display: inline-flex; }
+}
+:root[data-theme=light] .themetoggle .to-light { display: none; }
+:root[data-theme=light] .themetoggle .to-dark { display: inline-flex; }
 .themeicon { width: 14px; height: 14px; display: block; }
 .foot { color: var(--muted); font-size: .82rem; padding: 24px 0; text-align: center; letter-spacing: .08em; text-transform: uppercase; border-top: 1px solid var(--line); }
 

@@ -25,10 +25,9 @@
           <a href="/lang/id?next={{.Path}}" {{if eq .Lang "id"}}class="on" aria-current="true"{{end}}>ID</a>
           <a href="/lang/en?next={{.Path}}" {{if eq .Lang "en"}}class="on" aria-current="true"{{end}}>EN</a>
         </span>
-        <span class="langs themes" aria-label="{{.T "nav.theme"}}">
-          <a href="/theme/auto?next={{.Path}}" title="{{.T "theme.auto"}}" aria-label="{{.T "theme.auto"}}" {{if eq .Theme ""}}class="on" aria-current="true"{{end}}>{{template "themeicon" "auto"}}</a>
-          <a href="/theme/light?next={{.Path}}" title="{{.T "theme.light"}}" aria-label="{{.T "theme.light"}}" {{if eq .Theme "light"}}class="on" aria-current="true"{{end}}>{{template "themeicon" "light"}}</a>
-          <a href="/theme/dark?next={{.Path}}" title="{{.T "theme.dark"}}" aria-label="{{.T "theme.dark"}}" {{if eq .Theme "dark"}}class="on" aria-current="true"{{end}}>{{template "themeicon" "dark"}}</a>
+        <span class="themetoggle">
+          <a class="to-light" href="/theme/light?next={{.Path}}" title="{{.T "theme.to_light"}}" aria-label="{{.T "theme.to_light"}}">{{template "themeicon" "light"}}</a>
+          <a class="to-dark" href="/theme/dark?next={{.Path}}" title="{{.T "theme.to_dark"}}" aria-label="{{.T "theme.to_dark"}}">{{template "themeicon" "dark"}}</a>
         </span>
         {{if .Username}}
           {{if .IsAdmin}}<a href="/admin">{{.T "nav.admin"}}</a>{{end}}
@@ -73,10 +72,9 @@
 </html>{{end}}
 
 
-{{/* themeicon: the header's theme switcher icons: auto (follow the device), light, dark */}}
+{{/* themeicon: the header's theme toggle icon: a sun (switch to light) or a moon (switch to dark) */}}
 {{define "themeicon"}}<svg class="themeicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-{{- if eq . "auto"}}<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>
-{{- else if eq . "light"}}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>
+{{- if eq . "light"}}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>
 {{- else}}<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>
 {{- end}}</svg>{{end}}
 

@@ -845,8 +845,6 @@
   "poll.poster": "Poster pemenang",
   "poll.poster_open": "Poster pemenang",
   "poll.poster_runners": "Runner-up",
-  "nav.theme": "Tema",
-  "theme.auto": "Ikuti perangkat",
-  "theme.light": "Terang",
-  "theme.dark": "Gelap"
+  "theme.to_light": "Ganti ke tampilan terang",
+  "theme.to_dark": "Ganti ke tampilan gelap"
 }

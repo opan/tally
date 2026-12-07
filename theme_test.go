@@ -86,8 +86,16 @@ func TestThemeOnPage(t *testing.T) {
 	if body := page(""); strings.Contains(body, "data-theme=") || !strings.Contains(body, `media="(prefers-color-scheme: light)"`) {
 		t.Fatal("no cookie: the page should follow the device")
 	}
-	if body := page("dark"); !strings.Contains(body, `<html lang="id" data-theme="dark">`) || !strings.Contains(body, `href="/theme/dark?next=%2fpanduan" title="Gelap" aria-label="Gelap" class="on"`) {
-		t.Fatal("dark cookie: want data-theme=dark and the dark switch marked")
+	if body := page("dark"); !strings.Contains(body, `<html lang="id" data-theme="dark">`) {
+		t.Fatal("dark cookie: want data-theme=dark")
+	}
+	// One toggle: both targets are in the page and CSS shows the one that
+	// switches away from the look in use.
+	body := page("")
+	for _, want := range []string{`class="to-light" href="/theme/light?next=%2fpanduan"`, `class="to-dark" href="/theme/dark?next=%2fpanduan"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("toggle link missing: %s", want)
+		}
 	}
 	if body := page("neon"); strings.Contains(body, "data-theme=") {
 		t.Fatal("an unknown cookie value should be ignored")
