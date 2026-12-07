@@ -28,7 +28,8 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     if (browser) await browser.close();
     browser = await chromium.launch({ args: ['--lang=' + locale],
       env: { ...process.env, LANG: locale.replace('-', '_') + '.UTF-8', LANGUAGE: locale } });
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale });
+    // Dark, as the guide always showed it; pages now follow the device's setting.
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale, colorScheme: 'dark' });
     const p = await ctx.newPage();
     p.on('dialog', d => d.accept());
     return p;

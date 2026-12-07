@@ -844,5 +844,9 @@
   "roster.sample_file": "sample-players",
   "poll.poster": "Winner poster",
   "poll.poster_open": "Winner poster",
-  "poll.poster_runners": "Runners-up"
+  "poll.poster_runners": "Runners-up",
+  "nav.theme": "Theme",
+  "theme.auto": "Match device",
+  "theme.light": "Light",
+  "theme.dark": "Dark"
 }

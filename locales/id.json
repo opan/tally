@@ -844,5 +844,9 @@
   "roster.sample_file": "contoh-pemain",
   "poll.poster": "Poster pemenang",
   "poll.poster_open": "Poster pemenang",
-  "poll.poster_runners": "Runner-up"
+  "poll.poster_runners": "Runner-up",
+  "nav.theme": "Tema",
+  "theme.auto": "Ikuti perangkat",
+  "theme.light": "Terang",
+  "theme.dark": "Gelap"
 }
