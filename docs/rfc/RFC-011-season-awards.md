@@ -1,6 +1,6 @@
 # RFC-011: Penghargaan (automatic season awards)
 
-- **Status:** Accepted (opan, 2026-12-10, PR #50); defaults in §3 for opan to confirm
+- **Status:** Accepted (opan, 2026-12-10, PR #50); poster and tie-break defaults in §3 for opan to confirm
 - **Author:** opan
 - **Created:** 2026-12-10
 - **Scope:** every tally, both login modes
@@ -11,7 +11,7 @@
 ## Complexity score: **4 / 10**
 
 Most of it is counting what tally already stores: match results, points-only plays and
-attendance. On top of that: two small tables, one for the awards an admin turned off and one
+attendance. On top of that: two small tables, one for the awards an admin turned on and one
 that fixes the winners when the season ends. The poster reuses RFC-010's.
 
 ## 1. Problem
@@ -31,17 +31,16 @@ Voting (RFC-010) can't do it: a poll is people's opinion, and here the answer is
 3. **Ties:** a tie-break decides (§4.2).
 4. **Winners are fixed** when the season ends (§5.2). A score corrected later doesn't change them.
 5. **Poster and badge:** a winner poster, and a badge on the winner's player page.
-6. **Adjustable by admin:** admins turn awards on or off per season.
+6. **Adjustable by admin:** admins turn awards on or off per season. **All off by default**:
+   an admin picks the ones the club wants (opan, 2026-12-10, after the first draft).
 
 ## 3. Defaults (proposed, opan to confirm)
 
 opan's answers leave these open. Until opan says otherwise:
 
-- **Every award in §4 is on** for a new season, as long as it fits the leaderboard type. Admins
-  turn off the ones the club doesn't want.
 - **One poster per award**, like one poster per poll in RFC-010.
 - **Tie-breaks** as in §4.2.
-- **Admins can recount** a finished season once, by hand, if a score was wrong (§5.2).
+- **Admins can recount** a finished season by hand if a score was wrong (§5.2).
 
 ## 4. The awards
 
@@ -108,9 +107,13 @@ and its poster.
 ### 5.3 Turning awards on or off
 
 - **Atur penghargaan** on the season page: a checkbox per award that fits the leaderboard type.
-  All on by default (§3).
-- Turning an award off hides it from the card, the posters and the badges. Turning it back on
-  shows it again, with its fixed winners if the season has ended.
+  **All off by default** (§2, decision 6), so nothing changes for a club until an admin picks
+  awards.
+- With no award on, players see no Penghargaan card. Admins see a short card on the season page
+  and on Ringkasan: "Belum ada penghargaan. Atur penghargaan", so they can find it.
+- Turning an award on shows it on the card, and on the posters and badges once the season has
+  ended. That works after the end too: the winners of every award are stored when the season
+  ends (§6), on or off. Turning it off hides it again.
 - Changes go in the audit log.
 
 ### 5.4 Winner poster
@@ -136,8 +139,8 @@ The counts come from what exists:
 One query per season while it runs. A season has at most a few hundred plays, so this is cheap.
 
 ```sql
--- Awards an admin turned off for a season. No row = on.
-CREATE TABLE IF NOT EXISTS season_awards_off (
+-- Awards an admin turned on for a season. No row = off.
+CREATE TABLE IF NOT EXISTS season_awards_on (
     period_id uuid NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
     award     text NOT NULL,
     PRIMARY KEY (period_id, award)
@@ -190,6 +193,8 @@ ALTER TABLE periods ADD COLUMN IF NOT EXISTS awards_fixed_at timestamptz; -- NUL
   can recount.
 - **Changing the season's scoring** after plays were entered changes which points-only plays
   count as wins, until the winners are fixed.
+- **Admins not finding it.** With everything off by default, a club only gets awards if an admin
+  turns them on. The admin-only "Belum ada penghargaan" card (§5.3) and the guide point there.
 - **People reading *Sementara* as final.** The card says *Sementara*, and there's no poster or
   badge until the season ends.
 
