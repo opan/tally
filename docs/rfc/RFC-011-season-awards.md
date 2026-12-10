@@ -1,6 +1,6 @@
 # RFC-011: Penghargaan (automatic season awards)
 
-- **Status:** Accepted (opan, 2026-12-10, PR #50); poster and tie-break defaults in §3 for opan to confirm
+- **Status:** Accepted (opan, 2026-12-10, PR #50)
 - **Author:** opan
 - **Created:** 2026-12-10
 - **Scope:** every tally, both login modes
@@ -34,12 +34,10 @@ Voting (RFC-010) can't do it: a poll is people's opinion, and here the answer is
 6. **Adjustable by admin:** admins turn awards on or off per season. **All off by default**:
    an admin picks the ones the club wants (opan, 2026-12-10, after the first draft).
 
-## 3. Defaults (proposed, opan to confirm)
-
-opan's answers leave these open. Until opan says otherwise:
+## 3. Details (proposed, confirmed by opan 2026-12-10)
 
 - **One poster per award**, like one poster per poll in RFC-010.
-- **Tie-breaks** as in §4.2.
+- **Tie-breaks** as in the table in §4, then joint winners (§4.2).
 - **Admins can recount** a finished season by hand if a score was wrong (§5.2).
 
 ## 4. The awards
