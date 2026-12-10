@@ -100,7 +100,8 @@ type pageData struct {
 	Aio      *AioLinks // aio's account pages; nil with local login
 	AssetVer string
 	Lang     string
-	Path     string // current path, for the language switcher's ?next=
+	Theme    string // "light" or "dark" when chosen, "" to follow the device (theme.go)
+	Path     string // current path, for the language and theme switchers' ?next=
 	Data     any
 }
 
@@ -167,7 +168,7 @@ func (a *App) renderStatus(w http.ResponseWriter, r *http.Request, name string, 
 		http.Error(w, "template not found: "+name, http.StatusInternalServerError)
 		return
 	}
-	pd := pageData{Data: data, Aio: a.aio.Links(), AssetVer: a.assetVer, Lang: requestLang(r), Path: r.URL.RequestURI()}
+	pd := pageData{Data: data, Aio: a.aio.Links(), AssetVer: a.assetVer, Lang: requestLang(r), Theme: requestTheme(r), Path: r.URL.RequestURI()}
 	if u := currentUser(r); u != nil {
 		pd.Username = u.Username
 		pd.IsAdmin = u.AdminHint && a.aio.Enabled()

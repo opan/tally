@@ -844,5 +844,7 @@
   "roster.sample_file": "sample-players",
   "poll.poster": "Winner poster",
   "poll.poster_open": "Winner poster",
-  "poll.poster_runners": "Runners-up"
+  "poll.poster_runners": "Runners-up",
+  "theme.to_light": "Switch to light",
+  "theme.to_dark": "Switch to dark"
 }

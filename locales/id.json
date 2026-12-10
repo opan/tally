@@ -844,5 +844,7 @@
   "roster.sample_file": "contoh-pemain",
   "poll.poster": "Poster pemenang",
   "poll.poster_open": "Poster pemenang",
-  "poll.poster_runners": "Runner-up"
+  "poll.poster_runners": "Runner-up",
+  "theme.to_light": "Ganti ke tampilan terang",
+  "theme.to_dark": "Ganti ke tampilan gelap"
 }

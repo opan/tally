@@ -82,6 +82,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", app.handleHome)
 	mux.HandleFunc("GET /lang/{lang}", app.handleSetLang)
+	mux.HandleFunc("GET /theme/{mode}", app.handleSetTheme)
 	mux.HandleFunc("GET /register", app.handleRegisterForm)
 	mux.HandleFunc("POST /register", app.handleRegister)
 	mux.HandleFunc("GET /login", app.handleLoginForm)
