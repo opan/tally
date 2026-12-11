@@ -44,7 +44,7 @@ func TestReferencedKeysExist(t *testing.T) {
 		}
 		return nil
 	})
-	for _, src := range []string{handlersSrc, handlersTallySrc, handlersMatchSrc, handlersPosterSrc, handlersPlayerSrc, handlersProfileSrc, handlersRosterSrc, authSrc, scoringSrc, aioauthSrc, adminSrc, slugSrc, datesSrc, handlersPollSrc} {
+	for _, src := range []string{handlersSrc, handlersTallySrc, handlersMatchSrc, handlersPosterSrc, handlersPlayerSrc, handlersProfileSrc, handlersRosterSrc, authSrc, scoringSrc, aioauthSrc, adminSrc, slugSrc, datesSrc, handlersPollSrc, handlersAwardsSrc} {
 		for _, re := range goKeys {
 			for _, m := range re.FindAllStringSubmatch(src, -1) {
 				if !strings.HasSuffix(m[1], ".") { // a prefix of a dynamic key, checked below
@@ -63,6 +63,14 @@ func TestReferencedKeysExist(t *testing.T) {
 	for _, k := range []string{"skip_no_name", "skip_name_long", "skip_duplicate", "skip_level", "skip_no_levels", "skip_gender", "skip_status",
 		"err_no_name", "err_too_many", "err_no_rows", "err_changed", "col_name", "col_level", "col_gender", "col_status"} {
 		used["roster."+strings.Replace(k, "_", ".", 1)] = true
+	}
+	// Penghargaan's dynamic keys (awards.go).
+	for _, d := range awardDefs {
+		used["award."+d.Key] = true
+		used["award."+d.Key+"_help"] = true
+		for _, k := range d.TB {
+			used[k] = true
+		}
 	}
 	for _, p := range presets {
 		used[p.NameKey()] = true

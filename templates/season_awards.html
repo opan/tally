@@ -1,0 +1,36 @@
+{{define "title"}}{{.T "award.settings"}} &middot; {{.Data.Period.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$t := .Data.Tally}}{{$d := .Data}}{{$p := $d.Period}}
+<p class="small"><a href="/t/{{$t.Slug}}/periods/{{$p.ID}}">&larr; {{$p.Name}}</a></p>
+{{if $p.Archived}}<p class="alert info">{{.T "award.archived_note"}}</p>{{end}}
+
+<section class="card">
+  <h2>{{.T "award.settings"}}</h2>
+  <p class="muted small">{{.T "award.settings_lead"}}</p>
+  <form method="post" action="/t/{{$t.Slug}}/periods/{{$p.ID}}/awards" class="stack">
+    <fieldset{{if $p.Archived}} disabled{{end}}>
+      <legend>{{.T "award.settings_legend" $p.Name}}</legend>
+      {{range $d.Choices}}
+      <label class="choice"><input type="checkbox" name="award" value="{{.Key}}"{{if index $d.On .Key}} checked{{end}}><span><strong>{{$.T (print "award." .Key)}}</strong><span class="muted small">{{$.T (print "award." .Key "_help")}}</span></span></label>
+      {{end}}
+    </fieldset>
+    {{if not $p.Archived}}<div class="actions"><button type="submit" class="btn primary">{{.T "common.save"}}</button></div>{{end}}
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{.T "award.winners_title"}}</h2>
+  {{if $d.Fixed}}
+  <p class="muted small">{{.T "award.fixed_note" (.Date $d.FixedAt)}}</p>
+  {{if not $p.Archived}}
+  <form method="post" action="/t/{{$t.Slug}}/periods/{{$p.ID}}/awards/recount" data-confirm="{{.T "award.recount_confirm" $p.Name}}">
+    <input type="hidden" name="form_token" value="{{formToken}}">
+    <button type="submit" class="btn small danger">{{.T "award.recount"}}</button>
+  </form>
+  {{end}}
+  {{else}}
+  <p class="muted small">{{.T "award.live_note" (.Date $p.EndsOn)}}</p>
+  {{end}}
+</section>
+{{end}}

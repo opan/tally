@@ -347,3 +347,27 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 );
 CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nominee_id);
 CREATE INDEX IF NOT EXISTS poll_votes_voter_idx ON poll_votes (voter_id);
+
+-- RFC-011 Penghargaan: awards counted from a season's data, no voting.
+-- Awards an admin turned on for a season. No row = off.
+CREATE TABLE IF NOT EXISTS season_awards_on (
+    period_id uuid NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    award     text NOT NULL,
+    PRIMARY KEY (period_id, award)
+);
+-- The fixed top three of every award that fits the board, stored once the
+-- season has ended (or is archived), on or off, so turning one on later still
+-- has its winners. Joint places share a number; position orders the rows.
+CREATE TABLE IF NOT EXISTS season_award_places (
+    period_id      uuid     NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    award          text     NOT NULL,
+    position       smallint NOT NULL,
+    place          smallint NOT NULL CHECK (place BETWEEN 1 AND 3),
+    participant_id uuid     NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    partner_id     uuid     REFERENCES participants(id) ON DELETE CASCADE, -- best pair only
+    keys           float8[] NOT NULL, -- the count, then each tie-break value, in order
+    day            date,              -- best day only
+    PRIMARY KEY (period_id, award, position)
+);
+-- When the winners were fixed; NULL while the season runs.
+ALTER TABLE periods ADD COLUMN IF NOT EXISTS awards_fixed_at timestamptz;

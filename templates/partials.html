@@ -316,3 +316,36 @@
 </section>
 {{end}}
 {{end}}
+
+{{/* awardicon: the trophy on Penghargaan (RFC-011) */}}
+{{define "awardicon"}}<svg class="aw-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v6h10v6c0 8-6 14-13 15-2 5-5 8-7 9v6h8v8H22v-8h8v-6c-2-1-5-4-7-9-7-1-13-7-13-15v-6h10zm-4 12c0 4 2 7 5 8-1-3-1-5-1-8zm32 0h-4c0 3 0 5-1 8 3-1 5-4 5-8z" fill="currentColor"/></svg>{{end}}
+
+{{/* awardcard: dict P (page) Card (*awardCard): a season's Penghargaan (RFC-011) */}}
+{{define "awardcard"}}{{$P := .P}}{{$c := .Card}}
+{{if $c.Show}}
+<section class="card awards" id="penghargaan">
+  <div class="cardhead">
+    <h2>{{$P.T "award.card_title"}}</h2>
+    {{if not $c.AnyOn}}<a class="btn small" href="{{$c.Settings}}">{{$P.T "award.settings"}}</a>
+    {{else if $c.Fixed}}<span class="badge gold">{{$P.T "award.badge_final"}}</span>
+    {{else}}<span class="badge">{{$P.T "award.badge_live"}}</span>{{end}}
+  </div>
+  {{if $c.AnyOn}}
+  <p class="muted small">{{if $c.Fixed}}{{$P.T "award.lead_final" $c.Period.Name}}{{else}}{{$P.T "award.lead_live" ($P.Date $c.Period.EndsOn)}}{{end}}</p>
+  <ul class="rows awardlist">
+    {{range $c.Awards}}<li>
+      <div class="aw-head">{{template "awardicon"}}{{$P.T (print "award." .Key)}}</div>
+      {{if .Empty}}<p class="muted small">{{$P.T "award.none_yet"}}</p>{{else}}
+      <div class="aw-win"><strong>{{.Winner}}</strong><span class="aw-val">{{.Value}}</span></div>
+      {{range .Notes}}<span class="aw-note">{{.}}</span>{{end}}
+      {{if .Rest}}<ol class="aw-rest">{{range .Rest}}<li><span>{{.Place}}. {{.Names}}</span><span>{{.Value}}</span></li>{{end}}</ol>{{end}}
+      {{end}}
+    </li>{{end}}
+  </ul>
+  {{if $c.Admin}}<p class="small aw-admin"><a href="{{$c.Settings}}">{{$P.T "award.settings"}}</a></p>{{end}}
+  {{else}}
+  <p class="muted small">{{$P.T "award.empty_admin"}}</p>
+  {{end}}
+</section>
+{{end}}
+{{end}}

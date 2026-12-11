@@ -263,6 +263,7 @@ var okNotices = map[string]bool{
 	"invite_accept": true, "invite_decline": true, "invite_mute": true, "unmuted": true, "link_removed": true,
 	"fee_saved": true, "payment_saved": true, "payment_undone": true,
 	"poll_created": true, "poll_saved": true, "poll_opened": true, "poll_closed": true, "poll_reopened": true, "poll_deleted": true,
+	"season_awards_saved": true, "season_awards_recounted": true,
 	"vote_next": true, "vote_all_done": true, "vote_saved": true, "vote_changed": true,
 	"player_saved": true, "players_saved": true, "players_imported": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
 	"round_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
@@ -865,6 +866,7 @@ type periodVM struct {
 	CanImport bool // points can be imported from a sheet into this season
 	Admin     bool // the site admin's read-only view
 	Polls     []PollSummary
+	Awards    *awardCard // RFC-011 Penghargaan
 }
 
 // RoundHref links a play day: the admin page in the site admin's view.
@@ -941,6 +943,10 @@ func (a *App) periodPage(w http.ResponseWriter, r *http.Request, vm periodVM) {
 	if !vm.Admin {
 		if vm.Polls, err = a.seasonPolls(r, tc, p.ID); err != nil {
 			internalError(w, "season polls", err)
+			return
+		}
+		if vm.Awards, err = a.seasonAwardCard(r, tc, p); err != nil {
+			internalError(w, "season awards", err)
 			return
 		}
 	}

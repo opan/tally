@@ -796,6 +796,21 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .rosterconfirm .actions { margin-top: 0; }
 
 
+/* Penghargaan (RFC-011): each award's winner large, the next places below. */
+.awardlist { margin-bottom: 8px; }
+.awardlist > li { padding: 14px 0; }
+.aw-head { display: flex; align-items: center; gap: 8px; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.aw-ic { width: 15px; height: 15px; flex: none; }
+.aw-win { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; }
+.aw-win strong { font-size: 1.3rem; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.aw-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aw-note { display: block; font-size: .76rem; font-style: italic; color: var(--muted); margin-top: 2px; }
+.aw-rest { list-style: none; padding: 0; margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+.aw-rest li { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; font-variant-numeric: tabular-nums; }
+.aw-rest li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.aw-rest li span:last-child { white-space: nowrap; }
+.aw-admin { margin: 0; }
+
 /* Voting (RFC-010) */
 .pdesc { white-space: pre-line; }
 .polls .pname a { color: inherit; text-decoration: none; }

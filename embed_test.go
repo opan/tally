@@ -32,4 +32,6 @@ var (
 	adminSrc string
 	//go:embed handlers_poll.go
 	handlersPollSrc string
+	//go:embed handlers_awards.go
+	handlersAwardsSrc string
 )

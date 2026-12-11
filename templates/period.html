@@ -29,6 +29,7 @@
 </section>
 
 {{if not $d.Admin}}{{$new := ""}}{{if not $p.Archived}}{{$new = print "/t/" $t.Slug "/periods/" $p.ID "/polls/new"}}{{end}}
+{{template "awardcard" (dict "P" $ "Card" $d.Awards)}}
 {{template "pollcard" (dict "P" $ "Polls" $d.Polls "New" $new)}}{{end}}
 
 {{range $d.Months}}

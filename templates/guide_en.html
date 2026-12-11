@@ -310,6 +310,21 @@
     poll's name, the winner, and the runners-up to third place. Who voted for whom is never on it. An open poll has no
     poster yet, so a winner is never announced early.</p>
   {{template "gimg" (dict "P" $P "N" "poll-poster" "Alt" "The winner poster: the poll's name, the winner and the runners-up")}}
+  <h3 id="penghargaan">Awards</h3>
+  <p>Some awards don't need a vote, because the data already decides them, such as who <em>won the most</em>. Open the
+    season in the <em>Seasons</em> menu and tap <strong>Choose awards</strong>. Tick the ones to show: <em>Most
+    wins</em>, <em>Most present</em>, <em>Most played</em>, <em>Best win rate</em>, <em>Best pair</em> (doubles) or
+    <em>Best day</em>. They're all off until an admin picks them.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan-settings" "Alt" "Choose awards: the list of awards with ticks and what each counts")}}
+  <p>Wins come from matches. A play entered as points only counts as a win when it has the full score: 42 for a
+    standard badminton season (the target plus the win bonus). When players are level, a tie-break decides first: for
+    example, of two players with the same wins, the one who played less ranks higher. The card says why under the
+    names. Players level on every tie-break share the place.</p>
+  <p>Awards show on the <em>Overview</em> for everyone who can see the season. While the season runs the card is marked
+    <em>So far</em> and can change after every play day. After the season's end date, or when it's archived, the
+    winners are fixed and don't change when a score is corrected. If a score was wrong, an admin can tap
+    <strong>Recount winners</strong> in <em>Choose awards</em>.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "The Awards card on the overview: each award's winner and the next two places")}}
   <h3>Other admins</h3>
   <p>In <em>Settings → Admins</em>, type their username. They have to {{if .Aio}}log in to Tally{{else}}sign up{{end}}
     once first. Admins can manage players, seasons, and matches; only the owner can add or remove admins. The owner can also hand the tally to one of the admins with <strong>Make owner</strong>; the old owner stays on as an admin.</p>

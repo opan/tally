@@ -311,6 +311,21 @@
     peringkat: nama voting, pemenangnya, dan runner-up sampai peringkat ketiga. Siapa memilih siapa tidak ada di poster.
     Voting yang masih dibuka belum punya poster, supaya pemenang tidak diumumkan terlalu cepat.</p>
   {{template "gimg" (dict "P" $P "N" "poll-poster" "Alt" "Poster pemenang: judul voting, nama pemenang, dan runner-up")}}
+  <h3 id="penghargaan">Penghargaan</h3>
+  <p>Beberapa penghargaan tidak perlu voting karena datanya sudah ada, misalnya siapa <em>paling banyak menang</em>.
+    Buka musimnya di menu <em>Musim</em>, lalu tekan <strong>Atur penghargaan</strong>. Centang yang mau ditampilkan:
+    <em>Paling banyak menang</em>, <em>Paling rajin</em>, <em>Paling banyak main</em>, <em>Rasio menang terbaik</em>,
+    <em>Pasangan terbaik</em> (ganda), atau <em>Hari terbaik</em>. Semuanya mati sampai admin memilih.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan-settings" "Alt" "Atur penghargaan: daftar penghargaan dengan centang dan penjelasannya")}}
+  <p>Kemenangan dihitung dari pertandingan. Main yang dicatat poinnya saja dihitung menang kalau poinnya penuh: 42
+    untuk musim badminton biasa (target ditambah bonus menang). Kalau ada yang sama, penghargaan tidak dibagi dulu,
+    tapi diurutkan lagi, misalnya yang menang sama banyak tapi lebih sedikit main ada di atas. Kartu menulis alasannya
+    di bawah nama. Yang tetap sama di semua urutan berbagi tempat.</p>
+  <p>Penghargaan tampil di <em>Ringkasan</em> untuk semua yang bisa melihat musim itu. Selama musim berjalan, kartunya
+    bertanda <em>Sementara</em> dan bisa berubah setiap hari main. Setelah tanggal selesai musim, atau saat musim
+    diarsipkan, pemenangnya ditetapkan dan tidak berubah lagi walau skor dikoreksi. Kalau ada skor yang salah, admin
+    bisa menekan <strong>Hitung ulang pemenang</strong> di <em>Atur penghargaan</em>.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "Kartu Penghargaan di Ringkasan: pemenang tiap penghargaan dan dua peringkat berikutnya")}}
   <h3>Admin lain</h3>
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>

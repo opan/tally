@@ -309,6 +309,18 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await page.waitForTimeout(500);
     await shot(lang, 'poll-poster', page.locator('#posterFrame'));
     await post(pollURL + '/delete', {});
+
+    // Penghargaan (RFC-011): turn three awards on, show the settings and the
+    // card on Ringkasan, then turn them off again for the shots that follow.
+    await go(seasonURL + '/awards');
+    for (const k of ['most_wins', 'most_present', 'best_day']) await page.check(`input[name=award][value=${k}]`);
+    await shot(lang, 'penghargaan-settings', page.locator('main section.card').first());
+    await submit('main form.stack button[type=submit]');
+    await go(T);
+    await shot(lang, 'penghargaan', page.locator('#penghargaan'));
+    await go(seasonURL + '/awards');
+    for (const k of ['most_wins', 'most_present', 'best_day']) await page.uncheck(`input[name=award][value=${k}]`);
+    await submit('main form.stack button[type=submit]');
     page = player;
     await pctx.close();
     // Unlink again, so the next language starts from the same state.
