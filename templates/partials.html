@@ -342,7 +342,7 @@
       {{end}}
     </li>{{end}}
   </ul>
-  {{if $c.Admin}}<p class="small aw-admin"><a href="{{$c.Settings}}">{{$P.T "award.settings"}}</a></p>{{end}}
+  {{if $c.Admin}}<div class="aw-admin"><a class="btn small" href="{{$c.Settings}}">{{$P.T "award.settings"}}</a></div>{{end}}
   {{else}}
   <p class="muted small">{{$P.T "award.empty_admin"}}</p>
   {{end}}
