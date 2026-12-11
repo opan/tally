@@ -173,8 +173,9 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     });
     await page.screenshot({ path: path.join(OUT, lang, 'roster-import.jpg'), type: 'jpeg', quality: 72, clip: rosterClip, fullPage: true });
 
+    await go(T + '/periods#baru'); // the new season form opens from its button, or from #baru
+    await shot(lang, 'season', page.locator('#baru section.card'));
     await go(T + '/periods');
-    await shot(lang, 'season', page.locator('main section.card').last());
     await submit('.periodrow a strong');
     await shot(lang, 'season-weeks', page.locator('main section.card:has(.weeks)').first());
 
