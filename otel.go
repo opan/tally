@@ -41,6 +41,7 @@ var (
 	payments     metric.Int64Counter // {method: cash|transfer|free}
 	payEvents    metric.Int64Counter // {action: fee_set|undone}
 	pollEvents   metric.Int64Counter // {action: created|opened|closed|closed_auto|reopened|deleted}
+	seasonAwards metric.Int64Counter // {action: created|edited|deleted|fixed|recounted}
 	pollVotes    metric.Int64Counter // {action: cast|changed}
 )
 
@@ -108,6 +109,7 @@ func initOTel(ctx context.Context) (shutdown func(context.Context) error, enable
 		{&payments, "tally.payments", "Iuran payments recorded (RFC-004), by method."},
 		{&payEvents, "tally.payment.events", "Iuran changes other than recording a payment: a play day's fee set or changed, a payment undone."},
 		{&pollEvents, "tally.polls", "Season polls (RFC-010) created, opened, closed by hand or at their closing time, reopened or deleted."},
+		{&seasonAwards, "tally.season_awards", "Penghargaan (RFC-011): awards created, edited or deleted by an admin, winners fixed once a season or play day is over, or recounted."},
 		{&pollVotes, "tally.poll_votes", "Votes cast in season polls, and votes changed. Counts only, never who voted for whom."},
 		{&adminChecks, "tally.admin.checks", "Site admin page requests, by the result of asking all-in-one."},
 	}
@@ -219,6 +221,13 @@ func recordPollEvent(ctx context.Context, action string, n ...int) {
 		c = n[0]
 	}
 	add(ctx, pollEvents, c, attribute.String("action", action))
+}
+
+// recordAwardEvent counts n Penghargaan events (RFC-011); n 0 is a no-op.
+func recordAwardEvent(ctx context.Context, action string, n int) {
+	if n > 0 {
+		add(ctx, seasonAwards, n, attribute.String("action", action))
+	}
 }
 
 func recordPollVote(ctx context.Context, action string) {

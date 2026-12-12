@@ -309,6 +309,22 @@ const rnd = (lo, hi) => { seed = (seed * 9301 + 49297) % 233280; return lo + Mat
     await page.waitForTimeout(500);
     await shot(lang, 'poll-poster', page.locator('#posterFrame'));
     await post(pollURL + '/delete', {});
+
+    // Penghargaan (RFC-011): make three awards from the examples, show the
+    // form with its preview and the menu page, then delete them again for
+    // the shots that follow.
+    const made = [];
+    for (const ex of ['most_wins', 'most_present', 'best_day']) {
+      await go(T + '/penghargaan/new?example=' + ex);
+      await submit('form.awform button.btn.primary[type=submit]');
+      made.push(new URL(page.url()).pathname);
+    }
+    await go(T + '/penghargaan/new?example=best_rate');
+    await submit('form.awform button[name=preview]');
+    await shot(lang, 'penghargaan-buat', page.locator('form.awform'));
+    await go(T + '/penghargaan');
+    await shot(lang, 'penghargaan', page.locator('main section.card.awards').first());
+    for (const path of made) await post(B + path + '/delete', {});
     page = player;
     await pctx.close();
     // Unlink again, so the next language starts from the same state.

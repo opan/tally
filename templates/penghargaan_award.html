@@ -1,0 +1,56 @@
+{{define "title"}}{{.Data.Award.Name}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$a := $d.Award}}{{$p := $d.Period}}{{$t := $d.Tally}}
+<p class="small"><a href="{{$d.MenuPath}}">&larr; {{.T "award.page_title"}}</a></p>
+<div class="pagehead">
+  <h2 class="pagetitle">{{$a.Name}}</h2>
+  {{if $d.IsAdmin}}<span class="actions-inline">
+    <a class="btn small" href="/t/{{$t.Slug}}/penghargaan/{{$a.ID}}/edit">{{.T "common.edit"}}</a>
+    <form method="post" action="/t/{{$t.Slug}}/penghargaan/{{$a.ID}}/delete" class="inline" data-confirm="{{.T "award.delete_confirm" $a.Name}}"><button type="submit" class="btn small danger">{{.T "common.delete"}}</button></form>
+  </span>{{end}}
+</div>
+<p class="muted"><span class="badge">{{$d.View.Scope}}</span> {{$d.View.Rule}}</p>
+
+{{if and (gt (len $d.Periods) 1) (not $a.PeriodID) (not $a.RoundID)}}
+<form method="get" class="boardsel seasonpick" data-autosubmit>
+  <label><span class="muted small">{{.T "board.season"}}</span>
+    <select name="season">{{range $d.Periods}}<option value="{{.ID}}"{{if eq .ID $p.ID}} selected{{end}}>{{.Name}}{{if .Archived}} ({{$.T "season.status_archived"}}){{end}}</option>{{end}}</select>
+  </label>
+  <noscript><button type="submit" class="btn small">{{.T "board.show"}}</button></noscript>
+</form>
+{{end}}
+
+{{if not $p}}
+<section class="card"><p class="muted">{{.T "award.no_season"}}</p></section>
+{{else if eq $p.Status "upcoming"}}
+<section class="card"><p class="muted">{{.T "award.upcoming" ($.Date $p.StartsOn)}}</p></section>
+{{else if eq $a.Scope "day"}}
+<section class="card awards">
+  <div class="cardhead"><h2>{{.T "award.days_title"}} &middot; {{$p.Name}}</h2></div>
+  {{template "awarddays" (dict "P" $ "V" $d.Day)}}
+  <p class="muted small aw-foot">{{.T "award.days_note"}}</p>
+</section>
+{{else}}
+<section class="card awards">
+  <div class="cardhead">
+    <h2>{{$p.Name}}</h2>
+    {{if $d.View.Fixed}}<span class="badge gold">{{.T "award.badge_final"}}</span>{{else}}<span class="badge">{{.T "award.badge_live"}}</span>{{end}}
+  </div>
+  {{template "awardrank" (dict "P" $ "V" $d.View)}}
+  <p class="muted small aw-foot">{{if $d.View.Fixed}}{{.T "award.fixed_note"}}{{else}}{{.T "award.live_note" ($.Date $p.EndsOn)}}{{end}}</p>
+</section>
+{{end}}
+
+{{if $d.CanRecount}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "award.recount"}}</h2></div>
+  <p class="muted small">{{.T "award.recount_help"}}</p>
+  <form method="post" action="/t/{{$t.Slug}}/penghargaan/{{$a.ID}}/recount" data-confirm="{{.T "award.recount_confirm" $p.Name}}">
+    <input type="hidden" name="form_token" value="{{formToken}}">
+    <input type="hidden" name="season" value="{{$p.ID}}">
+    <button type="submit" class="btn small danger">{{.T "award.recount"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

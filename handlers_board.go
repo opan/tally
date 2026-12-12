@@ -21,6 +21,7 @@ type tallyVM struct {
 	Results    []*Match // scored matches of the selected play day
 	HasPlayers bool
 	Polls      []PollSummary // RFC-010: the selected season's polls
+	Awards     *awardMini    // RFC-011: the selected season's Penghargaan
 }
 
 func (a *App) handleTally(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +37,10 @@ func (a *App) handleTally(w http.ResponseWriter, r *http.Request) {
 		var err error
 		if vm.Polls, err = a.seasonPolls(r, tc, vm.Period.ID); err != nil {
 			internalError(w, "season polls", err)
+			return
+		}
+		if vm.Awards, err = a.awardMiniCard(r, vm.tallyCtx, vm.Period); err != nil {
+			internalError(w, "season awards", err)
 			return
 		}
 	}

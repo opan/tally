@@ -2,7 +2,7 @@
 <header class="tallyhead">
   {{if or (not .Data.MultiBoard) (and .Data.Board.Name (ne .Data.Tab "players") (ne .Data.Tab "settings"))}}<p class="eyebrow">{{.T $.Data.Board.Preset.NameKey}}{{if $.Data.Board.Preset.TeamSizes}} · {{.T "tally.per_side" $.Data.Board.SideSize}}{{end}}</p>{{end}}
   <h1>{{$t.Name}}</h1>
-  {{if and .Data.MultiBoard (or (eq .Data.Tab "overview") (eq .Data.Tab "play") (eq .Data.Tab "periods") (eq .Data.Tab "iuran"))}}
+  {{if and .Data.MultiBoard (or (eq .Data.Tab "overview") (eq .Data.Tab "play") (eq .Data.Tab "periods") (eq .Data.Tab "iuran") (eq .Data.Tab "penghargaan"))}}
   <nav class="boardswitch" aria-label="{{.T "boards.switch"}}">
     {{range .Data.Boards}}<a href="{{$.Data.SwitchPath .}}"{{if eq .ID $.Data.Board.ID}} class="on" aria-current="true"{{end}}>{{template "boardname" (dict "P" $ "B" .)}}</a>{{end}}
   </nav>
@@ -313,6 +313,42 @@
   {{else}}
   <p class="muted small">{{$P.T "poll.none"}}</p>
   {{end}}
+</section>
+{{end}}
+{{end}}
+
+{{/* awardicon: the trophy on Penghargaan (RFC-011) */}}
+{{define "awardicon"}}<svg class="aw-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v6h10v6c0 8-6 14-13 15-2 5-5 8-7 9v6h8v8H22v-8h8v-6c-2-1-5-4-7-9-7-1-13-7-13-15v-6h10zm-4 12c0 4 2 7 5 8-1-3-1-5-1-8zm32 0h-4c0 3 0 5-1 8 3-1 5-4 5-8z" fill="currentColor"/></svg>{{end}}
+
+{{/* awardrank: dict P (page) V (awardView): an award's winner, places 2-3 and tie-break notes (RFC-011) */}}
+{{define "awardrank"}}{{$P := .P}}{{$v := .V}}
+{{if $v.Empty}}<p class="aw-empty">{{$P.T "award.none_yet"}}</p>{{else}}
+<div class="aw-win"><strong>{{$v.Winner}}</strong><span class="aw-val">{{$v.Value}}</span></div>
+{{range $v.Notes}}<span class="aw-note">{{.}}</span>{{end}}
+{{if $v.Rest}}<ol class="aw-rest">{{range $v.Rest}}<li><span>{{.Place}}. {{.Names}}</span><span>{{.Value}}</span></li>{{end}}</ol>{{end}}
+{{end}}
+{{end}}
+
+{{/* awarddays: dict P (page) V (dayAwardView): a mabar award's winner per play day (RFC-011) */}}
+{{define "awarddays"}}{{$P := .P}}
+{{if .V.Days}}<ul class="aw-days">{{range .V.Days}}
+  <li><span class="d">{{$P.DayMonth .Day}}</span><strong>{{if .Names}}{{.Names}}{{else}}<span class="muted">{{$P.T "award.nobody"}}</span>{{end}}</strong><span class="aw-val">{{.Value}}</span></li>
+{{end}}</ul>{{else}}<p class="aw-empty">{{$P.T "award.no_days"}}</p>{{end}}
+{{end}}
+
+{{/* awardmini: dict P (page) Card (*awardMini): Ringkasan's small Penghargaan card (RFC-011) */}}
+{{define "awardmini"}}{{$P := .P}}{{$c := .Card}}
+{{if $c}}
+<section class="card awards" id="penghargaan">
+  <div class="cardhead">
+    <h2>{{$P.T "award.card_title"}}</h2>
+    {{if $c.Fixed}}<span class="badge gold">{{$P.T "award.badge_final"}}</span>{{else}}<span class="badge">{{$P.T "award.badge_live"}}</span>{{end}}
+  </div>
+  <ul class="awmini">
+    {{range $c.Items}}<li>{{template "awardicon"}}<span><span class="n">{{.Name}}{{with .Day}} · {{$P.T "award.mini_day" .}}{{end}}</span><strong>{{if .Names}}{{.Names}}{{else}}&ndash;{{end}}</strong></span><span class="aw-val">{{.Value}}</span></li>
+    {{end}}
+  </ul>
+  <a class="btn small" href="{{$c.Path}}">{{$P.T "award.all"}}</a>
 </section>
 {{end}}
 {{end}}
