@@ -1,6 +1,7 @@
-# RFC-011: Penghargaan (automatic season awards)
+# RFC-011: Penghargaan (awards counted from the data)
 
-- **Status:** Accepted (opan, 2026-12-10, PR #50)
+- **Status:** Accepted (opan, 2026-12-10, PR #50). Redesigned as custom awards in their own menu
+  (opan, 2026-12-12, after the mock-up).
 - **Author:** opan
 - **Created:** 2026-12-10
 - **Scope:** every tally, both login modes
@@ -8,11 +9,12 @@
   a leaderboard), RFC-001 (points-only plays). RFC-007 to RFC-009 are reserved for the
   tournament steps (RFC-005). Deck card 376.
 
-## Complexity score: **4 / 10**
+## Complexity score: **6 / 10**
 
 Most of it is counting what tally already stores: match results, points-only plays and
-attendance. On top of that: two small tables, one for the awards an admin turned on and one
-that fixes the winners when the season ends. The poster reuses RFC-010's.
+attendance. On top of that: a table of the awards admins define, and two small tables that fix
+the winners. Also a new menu page that lists the awards and the season's polls. The poster
+reuses RFC-010's.
 
 ## 1. Problem
 
@@ -22,39 +24,60 @@ most often. Today someone would have to count that by hand from the sheet or the
 
 Voting (RFC-010) can't do it: a poll is people's opinion, and here the answer is a number.
 
-## 2. Decided (opan, 2026-12-10)
+A fixed list of awards isn't enough either: every club has its own fun awards (*Paling sering
+kalah*, the king of each play day). So admins build their own from the data tally has.
+
+## 2. Decided (opan)
 
 1. **Name:** **Penghargaan** (ID) / **Awards** (EN). *Voting* stays the name for awards players
-   vote on. A season can have both cards.
+   vote on. (2026-12-10)
 2. **Wins:** a play with match data counts by its result. A play without match data (points
-   only) counts as a win when its points reach the win mark (§4.1).
-3. **Ties:** a tie-break decides (§4.2).
-4. **Winners are fixed** when the season ends (§5.2). A score corrected later doesn't change them.
-5. **Poster and badge:** a winner poster, and a badge on the winner's player page.
-6. **Adjustable by admin:** admins turn awards on or off per season. **All off by default**:
-   an admin picks the ones the club wants (opan, 2026-12-10, after the first draft).
+   only) counts as a win when its points reach the win mark (§4.1). (2026-12-10)
+3. **Ties:** tie-breaks decide, then joint places (§4.3). (2026-12-10)
+4. **Winners are fixed** when what the award covers is over (§5.3). A score corrected later
+   doesn't change them; an admin can recount. (2026-12-10)
+5. **Poster and badge:** one poster per award, and a badge on the winner's player page.
+   (2026-12-10)
+6. **Admins build the awards** from a list of things to count, instead of turning presets on
+   or off. The old presets become examples. (2026-12-11)
+7. **Its own menu**: **Penghargaan** is a top-level menu item. An award covers **every season,
+   one season, every mabar or one mabar**. The season's **Voting** is listed in the same menu,
+   and the season page no longer carries the poll card. (2026-12-11, mock-up approved
+   2026-12-12)
+8. **Nothing by default**: a board starts with no awards. (2026-12-10)
 
-## 3. Details (proposed, confirmed by opan 2026-12-10)
+## 3. What an admin chooses
 
-- **One poster per award**, like one poster per poll in RFC-010.
-- **Tie-breaks** as in the table in §4, then joint winners (§4.2).
-- **Admins can recount** a finished season by hand if a score was wrong (§5.2).
+| Field | Choices |
+|---|---|
+| **Name** | free text, up to 40 characters, e.g. "Paling banyak menang" |
+| **For** | *Musim* (season) or *Mabar* (one play day) |
+| **Which** | *every* (carries on to new seasons or play days by itself) or one named season / play day |
+| **Count** | one measure from §4.2 |
+| **Winner** | most or least |
+| **Minimum plays** | 0 to 99. Players (or pairs) with fewer plays in the period don't count. 0 = no minimum |
+| **Tie-breaks** | up to two more measures from §4.2, each "more" or "less". Left empty = joint winners |
 
-## 4. The awards
+Awards belong to a **leaderboard** (a board's seasons share them). Only the measures that fit
+the board and the choice of season or mabar are offered (§4.2).
 
-Each award is worked out from the season's data, for every player who played in it.
+**Examples** (*Mulai dari contoh*) fill the form; the admin can change anything before saving.
 
-| Award (ID / EN) | Counts | Tie-break, in order | Works for |
+| Example | Counts | Tie-breaks | For |
 |---|---|---|---|
-| **Paling banyak menang** / Most wins | Wins (§4.1) | fewer plays, more season points | every type except counter |
-| **Paling rajin** / Most present | Play days attended | more plays, more season points | every type |
-| **Paling banyak main** / Most played | Matches plus points-only plays | more wins, more season points | every type except counter |
-| **Rasio menang terbaik** / Best win rate | Wins ÷ plays, for players with at least half the plays of the busiest player | more plays, more season points | every type except counter |
-| **Pasangan terbaik** / Best pair | Doubles matches won together, per pair | fewer matches together, more points together | doubles, matches only |
-| **Hari terbaik** / Best day | Most points on one play day | more season points, earlier day | every type |
+| Paling banyak menang | wins, most | fewer plays, more points | every season |
+| Paling rajin | days present, most | more plays, more points | every season |
+| Paling banyak main | plays, most | more wins, more points | every season |
+| Rasio menang terbaik | win rate, most, min 5 plays | more plays, more points | every season |
+| Pasangan terbaik | wins together, most | fewer plays together, more points together | every season (doubles only) |
+| Hari terbaik | most points in one day | more points | every season |
+| Raja mabar | wins, most | fewer plays, more points | every mabar |
+| Raja beruntun | longest winning streak | more wins | every season |
+| Paling sering kalah | losses, most, min 3 plays | fewer plays | every season |
 
-Top points in the season isn't an award: that's the leaderboard's #1, already on the leaderboard
-and its poster.
+Top points in the season isn't an example: that's the leaderboard's #1.
+
+## 4. Counting
 
 ### 4.1 What counts as a win
 
@@ -63,149 +86,176 @@ and its poster.
 - **Without match data** (Poin tab or sheet import, RFC-001): there's no result, only points. In a
   race to a target (continuous format, e.g. 42), a finished game's winner ends with the full
   target plus the season's win bonus. So a points-only play counts as a win when its points are
-  at least `target + win bonus`: 42 for the default badminton season.
+  at least `target + win bonus` (42 for the default badminton season), and a loss below that.
 - Other formats (games to 21, points by result) can't enter points-only plays, so their wins
   come from matches only.
-- Extra points (*Poin tambahan*) are never a play or a win.
+- Extra points (*Poin tambahan*) count as points but are never a play, win or loss.
 
-### 4.2 Ties and empty awards
+### 4.2 Measures
 
-- A tie on the count goes to the tie-breaks in the table, in order. Players still level after
-  every tie-break share the award (joint winners side by side, as in a tied poll). That's rare.
-- Each award shows the winner and the next two places with their numbers, so a close race is
-  visible. When a tie-break decided a place, a small note says which one ("lebih sedikit main").
-- An award with no one above zero isn't shown. For example, a counter leaderboard has no wins,
-  so *Paling banyak menang* doesn't appear there.
+| Measure (ID) | Key | What it is | Offered for |
+|---|---|---|---|
+| Menang | `wins` | §4.1 | boards with plays (not counter) |
+| Kalah | `losses` | matches lost, plus points-only plays below the win mark | not counter |
+| Main | `plays` | matches plus points-only plays | not counter |
+| Hari hadir | `days` | play days ticked present, or with points that day | seasons only |
+| Poin | `points` | leaderboard points, extra points included | every board |
+| Rasio menang | `win_rate` | wins ÷ plays | not counter |
+| Rata-rata poin per main | `avg_points` | points from plays ÷ plays | not counter |
+| Poin terbanyak dalam satu hari | `best_day` | the player's best play day (shown with its date) | seasons only |
+| Menang beruntun terpanjang | `streak` | most wins in a row, by play day then entry time | not counter |
+| Menang bersama | `pair_wins` | per doubles pair: matches won together | doubles boards, not counter |
+| Main bersama / Poin bersama | `pair_plays`, `pair_points` | per pair; tie-breaks only | with `pair_wins` |
+
+Draws aren't a measure: badminton doesn't have them. Pair measures rank pairs, not players, so
+an award counting `pair_wins` only offers pair tie-breaks, and the others never offer them.
+
+### 4.3 Ranking, ties and empty awards
+
+- Sort by the measure (most or least), then the tie-breaks in order. Rows level on every key
+  share a place. Places 1 to 3 are kept (at most 50 rows, for many joint places).
+- For **most**, a count of zero never places. For **least**, a player needs at least one play
+  (and the minimum), so a no-show can't win *Paling sedikit kalah*.
+- When a tie-break decided a place, a small note says which one: "Mbak Servis di atas Mas Gembul:
+  lebih sedikit main (8 vs 9)". At most two notes per award.
+- An award nobody qualifies for shows "Belum ada yang memenuhi syarat".
 
 ## 5. How it works
 
-### 5.1 Where it shows
+### 5.1 The Penghargaan menu
 
-- **Ringkasan**, for the season it shows: a **Penghargaan** card above the Voting card. Players
-  see it there (the season page is for admins, RFC-010 §11).
-- **Season page** (admins): the same card, with **Atur penghargaan** to turn awards on or off.
-- **Player page:** each award a player won in a finished season shows as a badge next to their
-  stats, e.g. "🏆 Paling banyak menang · Musim #1". Only fixed winners get badges, not the
-  current leaders.
+- A new menu item (side menu on wide screens, *Lainnya* on phones), for everyone who can see the
+  board. Page: `/t/{slug}/awards`, with a season picker (default: the season Ringkasan shows).
+- **Musim ini:** each season award that covers the chosen season: winner, places 2 and 3, the
+  tie-break note, and a *Sementara* or *Final* badge.
+- **Tiap mabar:** each mabar award, with the winner of the latest two play days of that season;
+  *Semua mabar* opens the award's page.
+- **Voting:** the season's polls (RFC-010), linking to their pages; admins get *+ Voting baru*.
+  Their pages, posters and rules don't change.
+- Admins get **+ Buat penghargaan**. Members see the page read-only.
+- **Award page** (`/t/{slug}/awards/{id}`): the rule in words, the ranking (or every play day's
+  winner), and for admins *Ubah*, *Hapus* (asks first) and *Hitung ulang*.
 
-### 5.2 While the season runs, and fixing the winners
+### 5.2 Other pages
 
-- While the season is running, the card is titled **Sementara** (*So far*): the current
-  leaders, counted from the data on every load. They can change after every play day.
-- **When the season ends** (the day after its end date, in WIB) or is archived, the winners are
-  fixed: the first page load after that counts once more and stores the result (§6). Nothing
-  has to run at midnight; it works like a poll's closing time in RFC-010.
-- After that, the card shows the stored winners. A score corrected later doesn't change them.
-- **Hitung ulang** (*Recount*): an admin can count a finished season again, for when a score
-  was wrong. It replaces the stored winners, goes in the audit log, and asks first.
-- Moving a season's end date later, before the winners are fixed, just moves the moment. If an
-  admin moves it into the future after they're fixed, the season is running again: the stored
-  winners are cleared and the card shows *Sementara* until the new end.
+- **Ringkasan:** a small Penghargaan card for the shown season, one line per award (the latest
+  play day for mabar awards), linking to the menu. Hidden when no award covers the season.
+  The poll card stays as it is, so voting stays one tap away.
+- **Season page:** the poll card is replaced by one line linking to the menu for that season.
+- **Player page:** badges for fixed winners (PR 2).
 
-### 5.3 Turning awards on or off
+### 5.3 Sementara, fixing the winners, recount
 
-- **Atur penghargaan** on the season page: a checkbox per award that fits the leaderboard type.
-  **All off by default** (§2, decision 6), so nothing changes for a club until an admin picks
-  awards.
-- With no award on, players see no Penghargaan card. Admins see a short card on the season page
-  and on Ringkasan: "Belum ada penghargaan. Atur penghargaan", so they can find it.
-- Turning an award on shows it on the card, and on the posters and badges once the season has
-  ended. That works after the end too: the winners of every award are stored when the season
-  ends (§6), on or off. Turning it off hides it again.
-- Changes go in the audit log.
+- A **season award** is *Sementara* (*So far*) while the season runs, counted on every load. When
+  the season ends (the day after its end date, WIB) or is archived, the first page load after
+  that counts once more and stores the top places. A **mabar award** is fixed the same way the
+  day after that play day.
+- Nothing runs at midnight; it works like a poll's closing time in RFC-010.
+- After that, the stored winners show. A score corrected later doesn't change them.
+- **Hitung ulang** (admin): counts the award again for the chosen season (and every play day of
+  it, for a mabar award) and replaces the stored winners. It asks first and goes in the audit
+  log. A running season can't be recounted (it's still live).
+- Moving a season's end (or a play day's date) into the future after fixing makes it live again:
+  the stored winners are cleared.
+- **Editing an award** clears its stored winners: they're counted again with the new rule, at
+  once for what's already over. **Deleting** removes them.
 
-### 5.4 Winner poster
+### 5.4 Winner poster (PR 2)
 
 The RFC-010 poster, with the award name instead of the poll title and the number instead of
-votes ("18 menang", "12 hari"). Same branding, winner large (joint winners side by side), next
-two places below.
-
-- **Only for a finished season**, so a leader is never announced early.
-- One poster per award. **Unduh poster** next to each award on the card.
-- **File name:** `<tally>-<award>-<season>.png`, e.g.
-  `badminton-sampai-pingsan-paling-banyak-menang-musim-1.png`.
+votes ("7 menang", "4 hari"). Only once the winners are fixed. One per award and season (or
+play day). File name `<tally>-<award>-<season>.png`.
 
 ## 6. Model
 
-The counts come from what exists:
-
-- `match_sides` (`result`, `points`) joined to the season's `matches`, and who played each side.
-- `point_awards` with `kind = 'score'` for points-only plays, against the season's `scoring`
-  (`target`, `win_bonus`).
-- `round_attendance` for play days present.
-
-One query per season while it runs. A season has at most a few hundred plays, so this is cheap.
+The counts come from what exists: `match_sides` and `match_players` of the season's finished
+matches, `point_awards` (per match, `kind = 'score'` for points-only plays, the rest as extra
+points), the season's `scoring` (`target`, `win_bonus`) and `round_attendance`. One read of the
+season per page; a season has at most a few hundred plays.
 
 ```sql
--- Awards an admin turned on for a season. No row = off.
-CREATE TABLE IF NOT EXISTS season_awards_on (
-    period_id uuid NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
-    award     text NOT NULL,
-    PRIMARY KEY (period_id, award)
+-- Awards admins build for a leaderboard.
+CREATE TABLE IF NOT EXISTS awards (
+    id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tally_id       uuid        NOT NULL REFERENCES tallies(id) ON DELETE CASCADE,
+    leaderboard_id uuid        NOT NULL REFERENCES leaderboards(id) ON DELETE CASCADE,
+    name           text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 40),
+    scope          text        NOT NULL CHECK (scope IN ('season', 'day')),
+    period_id      uuid        REFERENCES periods(id) ON DELETE CASCADE, -- one season only; NULL = every
+    round_id       uuid        REFERENCES rounds(id) ON DELETE CASCADE,  -- one play day only; NULL = every
+    metric         text        NOT NULL,
+    most           boolean     NOT NULL DEFAULT true,
+    min_plays      smallint    NOT NULL DEFAULT 0 CHECK (min_plays BETWEEN 0 AND 99),
+    tiebreaks      text[]      NOT NULL DEFAULT '{}', -- e.g. {"-plays","+points"}
+    created_at     timestamptz NOT NULL DEFAULT now()
 );
 
--- The fixed top three of each award, stored when the season ends. Every award that fits the
--- type is stored, on or off, so turning one back on later still has its winners.
-CREATE TABLE IF NOT EXISTS season_award_places (
-    period_id      uuid    NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
-    award          text    NOT NULL,
-    place          smallint NOT NULL CHECK (place BETWEEN 1 AND 3), -- joint places share a number
-    participant_id uuid    NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
-    partner_id     uuid    REFERENCES participants(id) ON DELETE CASCADE, -- best pair only
-    value          numeric NOT NULL,     -- wins, days, plays, rate or points
-    tie_break      text    NOT NULL DEFAULT '', -- which tie-break decided the place, if any
-    PRIMARY KEY (period_id, award, participant_id)
+-- One fixed result: an award for one season (target = the period) or one play day (target = the round).
+CREATE TABLE IF NOT EXISTS award_results (
+    award_id  uuid        NOT NULL REFERENCES awards(id) ON DELETE CASCADE,
+    target    uuid        NOT NULL,
+    period_id uuid        NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    round_id  uuid        REFERENCES rounds(id) ON DELETE CASCADE,
+    fixed_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (award_id, target)
 );
 
-ALTER TABLE periods ADD COLUMN IF NOT EXISTS awards_fixed_at timestamptz; -- NULL = not fixed yet
+CREATE TABLE IF NOT EXISTS award_places (
+    award_id       uuid     NOT NULL,
+    target         uuid     NOT NULL,
+    position       smallint NOT NULL,
+    place          smallint NOT NULL CHECK (place BETWEEN 1 AND 3),
+    participant_id uuid     NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+    partner_id     uuid     REFERENCES participants(id) ON DELETE CASCADE, -- pair measures
+    keys           float8[] NOT NULL, -- the measure, then the tie-break values
+    day            date,              -- best_day only
+    PRIMARY KEY (award_id, target, position),
+    FOREIGN KEY (award_id, target) REFERENCES award_results (award_id, target) ON DELETE CASCADE
+);
 ```
 
-- Award names are stable keys in code (`most_wins`, `most_present`, `most_played`,
-  `best_win_rate`, `best_pair`, `best_day`). Labels come from the locales.
+- Measure keys are stable in code; labels come from the locales.
 - Deleting a player removes their places, as with poll votes.
 
 ## 7. Pages and routes
 
 | Route | Who | What |
 |---|---|---|
-| `GET /t/{slug}` (Ringkasan) | who can see the board | **Penghargaan** card for the shown season |
-| `GET /t/{slug}/periods/{id}` | admins | The same card, with **Atur penghargaan** and **Hitung ulang** |
-| `POST /t/{slug}/periods/{id}/awards` | admins | Save which awards are on |
-| `POST /t/{slug}/periods/{id}/awards/recount` | admins | Count a finished season again |
-| `GET /t/{slug}/periods/{id}/awards/{award}/poster` | who can see the season, once it's over | The poster (§5.4) |
-| `GET /t/{slug}/players/{pid}` | as today | Badges for fixed awards |
+| `GET /t/{slug}/awards` | who can see the board | The menu page (§5.1), `?season=` |
+| `GET /t/{slug}/awards/new` | admins | Form; `?example=` fills it, *Pratinjau* shows the ranking without saving |
+| `POST /t/{slug}/awards` | admins | Create (or preview) |
+| `GET /t/{slug}/awards/{id}` | who can see the board | Award page, `?season=` |
+| `GET`/`POST /t/{slug}/awards/{id}/edit` | admins | Change it |
+| `POST /t/{slug}/awards/{id}/delete` | admins | Delete it |
+| `POST /t/{slug}/awards/{id}/recount` | admins | Count a finished season again |
 
-- Forms use the existing `form_token` guard. Turning awards on or off, fixing and recounting
-  go to the audit log.
-- The guide (ID and EN) gets a **Penghargaan** section with fictional names: what each award
-  counts, the tie-breaks, *Sementara* versus fixed, and how it differs from Voting.
-- Metrics: `tally.season_awards{action=fixed|recounted|settings}` and
-  `tally.award_posters{award}`.
+- Forms use the existing `form_token` guard where a double submit would matter. Creating,
+  editing, deleting, fixing and recounting go to the audit log.
+- The guide (ID and EN) gets a **Penghargaan** section with fictional names.
+- Metric: `tally.awards{action=created|edited|deleted|fixed|recounted}`.
 
 ## 8. Risks
 
 - **A loser reaching 42 in a points-only play.** With deuce scores allowed and no win bonus, a
   loser could reach 42 (e.g. 44–42) and their points-only play would count as a win. Rare, and
   only for plays without match data. Setting a win bonus removes it.
-- **A score fixed after the season ends.** The winners stay as they were (decision 4). The admin
-  can recount.
+- **Odd rules.** An admin can build a strange award ("least points, no minimum"). The preview
+  shows who would win before saving, and the rule is spelled out on the award's page.
+- **A score fixed after the winners are fixed.** They stay (decision 4) until an admin recounts.
 - **Changing the season's scoring** after plays were entered changes which points-only plays
   count as wins, until the winners are fixed.
-- **Admins not finding it.** With everything off by default, a club only gets awards if an admin
-  turns them on. The admin-only "Belum ada penghargaan" card (§5.3) and the guide point there.
-- **People reading *Sementara* as final.** The card says *Sementara*, and there's no poster or
-  badge until the season ends.
+- **People reading *Sementara* as final.** The badge says *Sementara*; there's no poster or
+  badge until the winners are fixed.
 
 ## 9. Not in this RFC
 
-- Awards that need data tally doesn't have (most smashes, longest rally).
-- Custom awards an admin defines with their own rule.
-- Awards across seasons or the whole club (all-time most wins). Possible later from the same
-  counting.
+- Measures tally doesn't record (smashes, longest rally) and free-form formulas.
+- Awards across several seasons or all time. Possible later with the same counting.
 
 ## 10. Plan
 
-- [x] This RFC, with opan's answers (§2).
-- [ ] PR 1: counting with tie-breaks, the Penghargaan card on Ringkasan and the season page,
-      turning awards on or off, fixing at the season's end, recount, guide, tests.
+- [x] This RFC, with opan's answers (§2), and the mock-up of the menu (2026-12-12).
+- [ ] PR 1 (#51, reworked): awards table, counting and measures, the menu page, form with
+      examples and preview, award page, Ringkasan card, season page link, fixing, recount,
+      guide, tests.
 - [ ] PR 2: the poster and the player-page badges.

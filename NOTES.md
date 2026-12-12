@@ -124,7 +124,7 @@ given round. Movement arrow = rank after round N vs rank after round N‑1.
 | MENU | Tally menu for admins: left sidebar from 900px; below that a bottom bar (Ringkasan, Main, Musim, Pemain) with Lainnya for Iuran, Setelan and Panduan (RFC-005 step 3, first PR: same pages, no new features) | built 2026-11-15, PR #34 |
 | MENUS | Club menus: Mabar, Events, Database, Turnamen, Sparing, in eight steps | [RFC-005](docs/rfc/RFC-005-club-menus.md), plan for review 2026-11-14; step 1 Iuran (#32), step 2 Database = RFC-006 (#36, PR 1 #37 live 2026-12-01, PR 2 search/bulk/import), step 3 menu (#34) |
 | VOTE | Voting per season: admins make polls (e.g. best player), linked players vote once each, results hidden until closed unless the admin shows them live | [RFC-010](docs/rfc/RFC-010-voting.md) accepted 2026-12-01 (#41); PR 1 (polls, voting, closing time, blocked voters, guide) in review; PR 2 winner poster next (Deck 368) |
-| AWARDS | Penghargaan: automatic season awards counted from the data, no voting (most wins, most present, …), with tie-breaks, fixed at season end, poster and badge, on/off per season | [RFC-011](docs/rfc/RFC-011-season-awards.md) accepted 2026-12-10 (#50); PR 1 counting + card next (Deck 376) |
+| AWARDS | Penghargaan: awards admins build from the data (count, most/least, minimum plays, tie-breaks) for every/one season or every/one mabar, in their own menu next to Voting; fixed when over, recount, poster and badge | [RFC-011](docs/rfc/RFC-011-season-awards.md) accepted 2026-12-10, redesigned 2026-12-12 (#50); PR 1 #51 (Deck 376) |
 
 ## P1 notes (2026-10-13)
 
