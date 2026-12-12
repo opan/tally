@@ -124,8 +124,10 @@ an award counting `pair_wins` only offers pair tie-breaks, and the others never 
 
 ### 5.1 The Penghargaan menu
 
-- A new menu item (side menu on wide screens, *Lainnya* on phones), for everyone who can see the
-  board. Page: `/t/{slug}/awards`, with a season picker (default: the season Ringkasan shows).
+- A new menu item (side menu on wide screens, *Lainnya* on phones). The tally menu is only for
+  admins, so members reach the page from the Ringkasan card; the page itself is open to everyone
+  who can see the board. Page: `/t/{slug}/penghargaan` (`/awards` already means extra points),
+  with a season picker (default: the season Ringkasan shows).
 - **Musim ini:** each season award that covers the chosen season: winner, places 2 and 3, the
   tie-break note, and a *Sementara* or *Final* badge.
 - **Tiap mabar:** each mabar award, with the winner of the latest two play days of that season;
@@ -133,7 +135,7 @@ an award counting `pair_wins` only offers pair tie-breaks, and the others never 
 - **Voting:** the season's polls (RFC-010), linking to their pages; admins get *+ Voting baru*.
   Their pages, posters and rules don't change.
 - Admins get **+ Buat penghargaan**. Members see the page read-only.
-- **Award page** (`/t/{slug}/awards/{id}`): the rule in words, the ranking (or every play day's
+- **Award page** (`/t/{slug}/penghargaan/{id}`): the rule in words, the ranking (or every play day's
   winner), and for admins *Ubah*, *Hapus* (asks first) and *Hitung ulang*.
 
 ### 5.2 Other pages
@@ -221,18 +223,18 @@ CREATE TABLE IF NOT EXISTS award_places (
 
 | Route | Who | What |
 |---|---|---|
-| `GET /t/{slug}/awards` | who can see the board | The menu page (§5.1), `?season=` |
-| `GET /t/{slug}/awards/new` | admins | Form; `?example=` fills it, *Pratinjau* shows the ranking without saving |
-| `POST /t/{slug}/awards` | admins | Create (or preview) |
-| `GET /t/{slug}/awards/{id}` | who can see the board | Award page, `?season=` |
-| `GET`/`POST /t/{slug}/awards/{id}/edit` | admins | Change it |
-| `POST /t/{slug}/awards/{id}/delete` | admins | Delete it |
-| `POST /t/{slug}/awards/{id}/recount` | admins | Count a finished season again |
+| `GET /t/{slug}/penghargaan` | who can see the board | The menu page (§5.1), `?season=` |
+| `GET /t/{slug}/penghargaan/new` | admins | Form; `?example=` fills it, *Pratinjau* shows the ranking without saving |
+| `POST /t/{slug}/penghargaan` | admins | Create (or preview) |
+| `GET /t/{slug}/penghargaan/{id}` | who can see the board | Award page, `?season=` |
+| `GET`/`POST /t/{slug}/penghargaan/{id}/edit` | admins | Change it |
+| `POST /t/{slug}/penghargaan/{id}/delete` | admins | Delete it |
+| `POST /t/{slug}/penghargaan/{id}/recount` | admins | Count a finished season again |
 
 - Forms use the existing `form_token` guard where a double submit would matter. Creating,
   editing, deleting, fixing and recounting go to the audit log.
 - The guide (ID and EN) gets a **Penghargaan** section with fictional names.
-- Metric: `tally.awards{action=created|edited|deleted|fixed|recounted}`.
+- Metric: `tally.season_awards{action=created|edited|deleted|fixed|recounted}`.
 
 ## 8. Risks
 
