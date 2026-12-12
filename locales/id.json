@@ -982,5 +982,8 @@
   "err.award_scope": "Pilih musim atau mabar dari papan ini.",
   "err.award_metric": "Yang dihitung tidak cocok untuk papan atau pilihan ini. Hari hadir dan poin terbanyak dalam satu hari hanya untuk penghargaan musim.",
   "err.award_min": "Minimal main harus antara 0 dan 99.",
-  "err.award_tiebreak": "Urutan kalau seri tidak cocok: pilih yang berbeda dari yang dihitung, dan untuk pasangan pilih main atau poin bersama."
+  "err.award_tiebreak": "Urutan kalau seri tidak cocok: pilih yang berbeda dari yang dihitung, dan untuk pasangan pilih main atau poin bersama.",
+  "award.poster_day": "Mabar %s",
+  "award.badge_days": "%d mabar",
+  "award.badge_with": "bersama %s"
 }

@@ -22,6 +22,15 @@
 </details>
 {{end}}
 
+{{if $d.Badges}}
+<section class="card awards playerbadges">
+  <h2>{{.T "award.card_title"}}</h2>
+  <ul class="awbadges">{{range $d.Badges}}
+    <li>{{if $d.Admin}}<span>{{else}}<a href="{{.Path}}">{{end}}{{template "awardicon"}}<span><strong>{{.Name}}</strong><span class="muted small">{{if .Days}}{{$.T "award.badge_days" .Days}}{{else}}{{.Value}}{{end}}{{with .Partner}} · {{$.T "award.badge_with" .}}{{end}}</span></span>{{if $d.Admin}}</span>{{else}}</a>{{end}}</li>
+  {{end}}</ul>
+</section>
+{{end}}
+
 {{if not $d.Rank}}
 <section class="card empty"><p>{{.T "player.no_points"}}</p></section>
 {{else}}
