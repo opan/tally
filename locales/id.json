@@ -110,6 +110,7 @@
   "period.win_bonus": "Bonus menang",
   "period.win_bonus_hint": "(0 = tanpa bonus)",
   "period.new_title": "Musim baru",
+  "period.new_button": "+ Buat musim baru",
   "period.first_hint": "Musim menentukan rentang waktu peringkat dan aturan poinnya.",
   "period.create_submit": "Buat musim",
   "period.edit_title": "Ubah %s",

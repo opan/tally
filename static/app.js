@@ -357,3 +357,15 @@ document.addEventListener('input', function (e) {
     l.hidden = q !== '' && !(input && input.checked) && l.textContent.toLowerCase().indexOf(q) < 0;
   });
 });
+
+// A link to a closed <details> by its id (Main's "start a season" goes to
+// Musim#baru) opens it.
+(function () {
+  function openTarget() {
+    var id = location.hash.slice(1);
+    var el = id && document.getElementById(id);
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  openTarget();
+  window.addEventListener('hashchange', openTarget);
+})();

@@ -110,6 +110,7 @@
   "period.win_bonus": "Win bonus",
   "period.win_bonus_hint": "(0 = no bonus)",
   "period.new_title": "New season",
+  "period.new_button": "+ New season",
   "period.first_hint": "A season sets the ranking's time range and its points rule.",
   "period.create_submit": "Create season",
   "period.edit_title": "Edit %s",

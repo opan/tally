@@ -23,15 +23,22 @@
 </section>
 {{end}}
 
-<section class="card" id="baru">
-  <h2>{{.T "period.new_title"}}</h2>
-  <p class="muted small">{{if not .Data.Periods}}{{.T "period.first_hint"}} {{end}}<a href="/panduan#aturan-poin">{{.T "guide.rules_link"}}</a></p>
-  <form method="post" action="{{.Data.BoardPath "/periods"}}" class="stack">
-  <input type="hidden" name="form_token" value="{{formToken}}">
-    {{template "periodfields" .}}
-    <button type="submit" class="btn primary">{{.T "period.create_submit"}}</button>
-  </form>
-</section>
+{{/* With seasons already there, the form waits behind a button; the first season, a failed save or #baru open it. */}}
+<details class="newseason" id="baru"{{if or (not .Data.Periods) .Data.Err}} open{{end}}>
+  <summary class="btn primary">{{.T "period.new_button"}}</summary>
+  <section class="card">
+    <h2>{{.T "period.new_title"}}</h2>
+    <p class="muted small">{{if not .Data.Periods}}{{.T "period.first_hint"}} {{end}}<a href="/panduan#aturan-poin">{{.T "guide.rules_link"}}</a></p>
+    <form method="post" action="{{.Data.BoardPath "/periods"}}" class="stack">
+    <input type="hidden" name="form_token" value="{{formToken}}">
+      {{template "periodfields" .}}
+      <div class="actions">
+        <button type="submit" class="btn primary">{{.T "period.create_submit"}}</button>
+        {{if .Data.Periods}}<a class="btn ghost" href="{{.Data.BoardPath "/periods"}}">{{.T "common.cancel"}}</a>{{end}}
+      </div>
+    </form>
+  </section>
+</details>
 
 {{if .Data.Archived}}
 <details class="card" id="arsip">

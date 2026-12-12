@@ -302,6 +302,10 @@ code { background: var(--card-2); padding: 1px 6px; border-radius: 4px; }
 .boardmeta { display: block; font-weight: 400; }
 .boardmeta code { white-space: nowrap; }
 .addboard summary { list-style: none; display: inline-block; margin-top: 6px; }
+.newseason { margin-bottom: 20px; }
+.newseason > summary { list-style: none; display: inline-block; }
+.newseason > summary::-webkit-details-marker { display: none; }
+.newseason[open] > summary { display: none; }
 .addboard summary::-webkit-details-marker { display: none; }
 .addboard[open] summary { display: none; }
 .formactions { display: flex; gap: 8px; flex-wrap: wrap; }
