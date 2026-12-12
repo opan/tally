@@ -21,8 +21,8 @@
       poinnya di tab <em>Poin</em>. Lanjutkan di <a href="#hari-main">Hari main</a>.</li>
   </ol>
   <p>Menu tally ada di kiri pada layar lebar, dan di bagian bawah layar pada HP. Di HP, menu yang tidak muat di
-    bawah (mis. <em>Setelan</em>) ada di <em>Lainnya</em>.</p>
-  {{template "gimg" (dict "P" $P "N" "menu" "Alt" "Menu di HP: bar bawah, dan Lainnya terbuka berisi Setelan dan Panduan")}}
+    bawah (mis. <em>Penghargaan</em> dan <em>Setelan</em>) ada di <em>Lainnya</em>.</p>
+  {{template "gimg" (dict "P" $P "N" "menu" "Alt" "Menu di HP: bar bawah, dan Lainnya terbuka berisi Iuran, Penghargaan, Setelan dan Panduan")}}
   {{template "gimg" (dict "P" $P "N" "create" "Alt" "Formulir Buat tally baru: nama, tautan, jenis, deskripsi")}}
   {{template "gimg" (dict "P" $P "N" "players" "Alt" "Formulir Tambah pemain dengan satu nama per baris")}}
 </section>
@@ -280,8 +280,8 @@
     Undangan bisa dibatalkan dan akun bisa diputus lewat <em>Ubah</em>. Username pemain hanya terlihat oleh admin.</p>
   {{template "gimg" (dict "P" $P "N" "link-invite" "Alt" "Formulir Hubungkan ke akun: nama pemain dan username akunnya")}}
   <h3 id="voting">Voting</h3>
-  <p>Untuk penghargaan akhir musim, misalnya <em>Pemain terbaik musim ini</em>. Buka musimnya di menu <em>Musim</em>,
-    lalu tekan <strong>Buat voting</strong>. Isi judul dan keterangan. <em>Nominasi</em> bawaannya semua pemain yang main di
+  <p>Untuk penghargaan akhir musim, misalnya <em>Pemain terbaik musim ini</em>. Buka menu <em>Penghargaan</em>
+    (atau tautannya di halaman musim), lalu tekan <strong>Buat voting</strong>. Isi judul dan keterangan. <em>Nominasi</em> bawaannya semua pemain yang main di
     musim itu. Untuk mengecualikan beberapa orang, pilih <em>Semua, kecuali pemain di bawah</em>; untuk daftar pendek,
     pilih <em>Hanya pemain di bawah</em>. Ketik nama lalu pilih dari daftar, jadi klub dengan ratusan pemain cukup
     menulis beberapa nama. Pilih juga apakah <em>hasil</em> disembunyikan sampai voting ditutup
@@ -313,19 +313,24 @@
   {{template "gimg" (dict "P" $P "N" "poll-poster" "Alt" "Poster pemenang: judul voting, nama pemenang, dan runner-up")}}
   <h3 id="penghargaan">Penghargaan</h3>
   <p>Beberapa penghargaan tidak perlu voting karena datanya sudah ada, misalnya siapa <em>paling banyak menang</em>.
-    Buka musimnya di menu <em>Musim</em>, lalu tekan <strong>Atur penghargaan</strong>. Centang yang mau ditampilkan:
-    <em>Paling banyak menang</em>, <em>Paling rajin</em>, <em>Paling banyak main</em>, <em>Rasio menang terbaik</em>,
-    <em>Pasangan terbaik</em> (ganda), atau <em>Hari terbaik</em>. Semuanya mati sampai admin memilih.</p>
-  {{template "gimg" (dict "P" $P "N" "penghargaan-settings" "Alt" "Atur penghargaan: daftar penghargaan dengan centang dan penjelasannya")}}
+    Admin membuatnya sendiri di menu <em>Penghargaan</em> (di ponsel ada di <em>Lainnya</em>): tekan <strong>Buat
+    penghargaan</strong>, lalu pilih contoh atau isi sendiri. Tentukan namanya, untuk <em>Musim</em> atau
+    <em>Mabar</em> (satu hari main), musim atau mabar yang mana (<em>Setiap musim</em> dan <em>Setiap mabar</em> ikut
+    otomatis ke yang berikutnya), apa yang dihitung (menang, kalah, main, hari hadir, poin, rasio menang, rata-rata
+    poin, poin terbanyak dalam satu hari, menang beruntun, atau menang bersama untuk pasangan ganda), paling banyak
+    atau paling sedikit, minimal main, dan urutan kalau seri. <strong>Pratinjau</strong> menampilkan siapa yang menang
+    dengan data sekarang sebelum disimpan.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan-buat" "Alt" "Buat penghargaan: untuk musim atau mabar, yang dihitung, minimal main, dan urutan kalau seri")}}
   <p>Kemenangan dihitung dari pertandingan. Main yang dicatat poinnya saja dihitung menang kalau poinnya penuh: 42
-    untuk musim badminton biasa (target ditambah bonus menang). Kalau ada yang sama, penghargaan tidak dibagi dulu,
-    tapi diurutkan lagi, misalnya yang menang sama banyak tapi lebih sedikit main ada di atas. Kartu menulis alasannya
-    di bawah nama. Yang tetap sama di semua urutan berbagi tempat.</p>
-  <p>Penghargaan tampil di <em>Ringkasan</em> untuk semua yang bisa melihat musim itu. Selama musim berjalan, kartunya
-    bertanda <em>Sementara</em> dan bisa berubah setiap hari main. Setelah tanggal selesai musim, atau saat musim
-    diarsipkan, pemenangnya ditetapkan dan tidak berubah lagi walau skor dikoreksi. Kalau ada skor yang salah, admin
-    bisa menekan <strong>Hitung ulang pemenang</strong> di <em>Atur penghargaan</em>.</p>
-  {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "Kartu Penghargaan di Ringkasan: pemenang tiap penghargaan dan dua peringkat berikutnya")}}
+    untuk musim badminton biasa (target ditambah bonus menang), dan kalah kalau kurang. Kalau ada yang sama, urutan
+    kalau seri yang menentukan, misalnya yang menang sama banyak tapi lebih sedikit main ada di atas. Halaman menulis
+    alasannya di bawah nama. Yang tetap sama di semua urutan berbagi tempat.</p>
+  <p>Menu <em>Penghargaan</em> menampilkan penghargaan musim, pemenang tiap mabar, dan voting musim itu. Selama musim
+    berjalan, penghargaan musim bertanda <em>Sementara</em> dan bisa berubah setiap hari main. Setelah tanggal selesai
+    musim, atau saat musim diarsipkan, pemenangnya ditetapkan dan tidak berubah lagi walau skor dikoreksi. Pemenang
+    mabar ditetapkan sehari setelah mabar. Kalau ada skor yang salah, admin bisa menekan <strong>Hitung ulang</strong>
+    di halaman penghargaan itu. Pemain melihat ringkasannya di kartu <em>Penghargaan</em> di <em>Ringkasan</em>.</p>
+  {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "Menu Penghargaan: pemenang tiap penghargaan musim dan dua peringkat berikutnya")}}
   <h3>Admin lain</h3>
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>

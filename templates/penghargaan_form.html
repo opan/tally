@@ -1,0 +1,85 @@
+{{define "title"}}{{if .Data.Editing}}{{.T "award.edit_title"}}{{else}}{{.T "award.new_title"}}{{end}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$a := $d.Award}}
+<p class="small"><a href="{{$d.Cancel}}">&larr; {{if $d.Editing}}{{$a.Name}}{{else}}{{.T "award.page_title"}}{{end}}</a></p>
+<h2 class="pagetitle">{{if $d.Editing}}{{.T "award.edit_title"}}{{else}}{{.T "award.new_title"}}{{end}}</h2>
+
+{{if $d.Examples}}
+<section class="card">
+  <div class="cardhead"><h2>{{.T "award.examples"}}</h2></div>
+  <p class="muted small">{{.T "award.examples_help"}}</p>
+  <div class="exchips">
+    {{range $d.Examples}}<a class="btn small ghost" href="{{.Href}}">{{.Name}}</a>{{end}}
+    {{with $d.NewPoll}}<a class="btn small ghost" href="{{.}}">{{$.T "award.ex.vote"}}</a>{{end}}
+  </div>
+</section>
+{{end}}
+
+<form method="post" action="{{$d.Action}}" class="card stack awform">
+  {{with $d.Season}}<input type="hidden" name="season" value="{{.ID}}">{{end}}
+  <label>{{.T "award.f_name"}}
+    <input type="text" name="name" value="{{$a.Name}}" maxlength="40" required placeholder="{{.T "award.f_name_placeholder"}}">
+  </label>
+  <fieldset class="seg">
+    <legend>{{.T "award.f_scope"}}</legend>
+    <label><input type="radio" name="scope" value="season"{{if ne $a.Scope "day"}} checked{{end}}><span>{{.T "award.f_scope_season"}}</span></label>
+    <label><input type="radio" name="scope" value="day"{{if eq $a.Scope "day"}} checked{{end}}><span>{{.T "award.f_scope_day"}}</span></label>
+  </fieldset>
+  <label class="only-season">{{.T "award.f_which_season"}}
+    <select name="period">
+      <option value="">{{.T "award.every_season"}}</option>
+      {{range $d.Periods}}<option value="{{.ID}}"{{if eq .ID $a.PeriodID}} selected{{end}}>{{$.T "award.one_season" .Name}}</option>{{end}}
+    </select>
+    <span class="hint muted">{{.T "award.f_every_season_help"}}</span>
+  </label>
+  <label class="only-day">{{.T "award.f_which_day"}}
+    <select name="round">
+      <option value="">{{.T "award.every_day"}}</option>
+      {{range $d.Rounds}}<option value="{{.Value}}"{{if eq .Value $a.RoundID}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    <span class="hint muted">{{.T "award.f_every_day_help"}}</span>
+  </label>
+  <div class="row2">
+    <label>{{.T "award.f_metric"}}
+      <select name="metric">{{range $d.Metrics}}<option value="{{.Value}}"{{if eq .Value $a.Metric}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+    </label>
+    <label>{{.T "award.f_dir"}}
+      <select name="dir"><option value="most"{{if $a.Most}} selected{{end}}>{{.T "award.most_cap"}}</option><option value="least"{{if not $a.Most}} selected{{end}}>{{.T "award.least_cap"}}</option></select>
+    </label>
+  </div>
+  <p class="muted small">{{.T "award.f_metric_help"}}</p>
+  {{if not $d.Counter}}
+  <label>{{.T "award.f_min"}}
+    <input type="number" name="min_plays" min="0" max="99" inputmode="numeric" value="{{$a.MinPlays}}">
+    <span class="hint muted">{{.T "award.f_min_help"}}</span>
+  </label>
+  {{end}}
+  <div class="row2">
+    {{range $i, $cur := $d.TB}}
+    <label>{{if eq $i 0}}{{$.T "award.f_tb1"}}{{else}}{{$.T "award.f_tb2"}}{{end}}
+      <select name="tb{{if eq $i 0}}1{{else}}2{{end}}">
+        <option value="">{{$.T "award.f_tb_none"}}</option>
+        {{range $d.TieBreaks}}<option value="{{.Value}}"{{if eq .Value $cur}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </label>
+    {{end}}
+  </div>
+  <p class="muted small">{{.T "award.f_tb_help"}}</p>
+  <div class="actions">
+    <button type="submit" class="btn primary">{{if $d.Editing}}{{.T "award.f_save_edit"}}{{else}}{{.T "common.save"}}{{end}}</button>
+    <button type="submit" name="preview" value="1" class="btn" formnovalidate>{{.T "award.f_preview"}}</button>
+    <a class="btn ghost" href="{{$d.Cancel}}">{{.T "common.cancel"}}</a>
+  </div>
+  {{if $d.Editing}}<p class="muted small">{{.T "award.f_edit_note"}}</p>{{end}}
+</form>
+
+{{with $d.Preview}}
+<section class="card awards preview" id="pratinjau">
+  <div class="cardhead"><h2>{{$.T "award.f_preview"}}</h2>{{with $d.Season}}<span class="badge">{{$.T "award.preview_data" .Name}}</span>{{end}}</div>
+  <div class="aw-head">{{template "awardicon"}}{{if $a.Name}}{{$a.Name}}{{else}}{{$.T "award.unnamed"}}{{end}}{{with $d.PreviewOn}} &middot; {{$.T "award.mini_day" .}}{{end}}</div>
+  {{template "awardrank" (dict "P" $ "V" .)}}
+  <span class="aw-rule">{{.Rule}}</span>
+</section>
+{{end}}
+{{end}}

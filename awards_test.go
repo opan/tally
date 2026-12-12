@@ -11,95 +11,139 @@ import (
 )
 
 // TestCountAwards checks the counting rules (RFC-011 §4) without a database:
-// wins from matches and full-score plays, tie-breaks, joint places, the win
-// rate's minimum plays, pairs and the best day.
+// each measure, most and least, minimum plays, tie-breaks, joint places,
+// pairs, one play day, and which measures fit which board.
 func TestCountAwards(t *testing.T) {
 	day := func(n int) time.Time { return time.Date(2026, 10, n, 0, 0, 0, 0, time.UTC) }
+	p := func(who, round string, res int8, pts int, side string) awardPlay {
+		return awardPlay{Player: who, Round: round, Result: res, Points: pts, Side: side}
+	}
 	d := &seasonAwardData{
-		Names:  map[string]string{"a": "Jacque Oui", "b": "Prabski", "c": "Bahlul", "d": "Mas Gembul", "e": "Si Lob"},
-		Points: map[string]int{"a": 120, "b": 100, "c": 100, "d": 150, "e": 42},
-		Plays: []awardPlay{
-			{Player: "a", Win: true}, {Player: "a", Win: true}, {Player: "a", Win: true},
-			{Player: "b", Win: true}, {Player: "b", Win: true}, {Player: "b", Win: true}, {Player: "b"},
-			{Player: "c", Win: true}, {Player: "c", Win: true}, {Player: "c", Win: true}, {Player: "c"},
-			{Player: "d", Win: true}, {Player: "d"}, {Player: "d"}, {Player: "d"}, {Player: "d"}, {Player: "d"},
-			{Player: "e", Win: true},
-		},
-		Present: map[string]map[string]bool{
-			"a": {"r1": true, "r2": true}, "b": {"r1": true, "r2": true}, "c": {"r1": true}, "d": {"r1": true, "r2": true}, "e": {"r2": true},
-		},
-		DayPoints: map[string]map[string]int{
-			"a": {"r1": 80, "r2": 40}, "b": {"r1": 50, "r2": 50}, "d": {"r1": 70, "r2": 80}, "e": {"r2": 80},
-		},
+		Names:     map[string]string{"a": "Jacque Oui", "b": "Prabski", "c": "Bahlul", "d": "Mas Gembul", "e": "Si Lob"},
 		RoundDate: map[string]time.Time{"r1": day(4), "r2": day(11)},
-		Pairs: []awardPairPlay{
-			{A: "a", B: "b", Win: true, Points: 42}, {A: "b", B: "a", Win: true, Points: 42},
-			{A: "c", B: "d", Win: true, Points: 42}, {A: "c", B: "d", Win: true, Points: 42}, {A: "c", B: "d", Points: 30},
-			{A: "e", B: "a", Points: 20},
+		Plays: []awardPlay{
+			// r1: a & b beat c & d twice, then c & d win one.
+			p("a", "r1", resWin, 42, "m1/1"), p("b", "r1", resWin, 42, "m1/1"), p("c", "r1", resLoss, 30, "m1/2"), p("d", "r1", resLoss, 30, "m1/2"),
+			p("a", "r1", resWin, 42, "m2/1"), p("b", "r1", resWin, 42, "m2/1"), p("c", "r1", resLoss, 20, "m2/2"), p("d", "r1", resLoss, 20, "m2/2"),
+			p("c", "r1", resWin, 42, "m3/1"), p("d", "r1", resWin, 42, "m3/1"), p("a", "r1", resLoss, 40, "m3/2"), p("b", "r1", resLoss, 38, "m3/2"),
+			// r2: points-only plays.
+			p("e", "r2", resWin, 42, ""), p("e", "r2", resWin, 42, ""), p("e", "r2", resWin, 42, ""),
+			p("b", "r2", resWin, 42, ""), p("d", "r2", resLoss, 35, ""),
 		},
+		Extra:   []awardPoints{{Player: "c", Round: "r2", Points: 10}},
+		Present: []awardPresence{{Player: "a", Round: "r2"}},
 	}
 	type row struct {
 		place int
 		who   string
 	}
-	check := func(key string, want []row) {
+	check := func(name string, a *SeasonAward, round string, want []row) {
 		t.Helper()
-		def, _ := awardDefByKey(key)
-		got := countAward(def, d)
-		var g []row
-		for _, e := range got {
+		var got []row
+		for _, e := range countAward(a, d, round) {
 			who := d.Names[e.PlayerID]
 			if e.PartnerID != "" {
 				who += " & " + d.Names[e.PartnerID]
 			}
-			g = append(g, row{e.Place, who})
+			got = append(got, row{e.Place, who})
 		}
-		if len(g) != len(want) {
-			t.Fatalf("%s: got %v, want %v", key, g, want)
+		if len(got) != len(want) {
+			t.Fatalf("%s: got %v, want %v", name, got, want)
 		}
-		for i := range g {
-			if g[i] != want[i] {
-				t.Fatalf("%s: got %v, want %v", key, g, want)
+		for i := range got {
+			if got[i] != want[i] {
+				t.Fatalf("%s: got %v, want %v", name, got, want)
 			}
 		}
 	}
-	// 3 wins each for Jacque (3 plays), Prabski and Bahlul (4 plays, same
-	// points): fewer plays puts Jacque first; the other two share second.
-	check(AwardMostWins, []row{{1, "Jacque Oui"}, {2, "Bahlul"}, {2, "Prabski"}})
-	// 2 days: Mas Gembul has the most plays, then Prabski and Jacque by plays.
-	check(AwardMostPresent, []row{{1, "Mas Gembul"}, {2, "Prabski"}, {3, "Jacque Oui"}})
-	check(AwardMostPlayed, []row{{1, "Mas Gembul"}, {2, "Bahlul"}, {2, "Prabski"}})
-	// The busiest played 6, so 3 plays are needed: Si Lob's 1 of 1 doesn't count.
-	check(AwardBestRate, []row{{1, "Jacque Oui"}, {2, "Bahlul"}, {2, "Prabski"}})
-	// Jacque & Prabski won 2 of 2; Bahlul & Mas Gembul 2 of 3: fewer together wins.
-	check(AwardBestPair, []row{{1, "Jacque Oui & Prabski"}, {2, "Bahlul & Mas Gembul"}})
-	// 80 for Jacque, Mas Gembul and Si Lob: season points, then the earlier day.
-	check(AwardBestDay, []row{{1, "Mas Gembul"}, {2, "Jacque Oui"}, {3, "Si Lob"}})
-
-	def, _ := awardDefByKey(AwardMostWins)
-	e := countAward(def, d)
-	if j := tieBreak(e[0].Keys, e[1].Keys); j != 1 {
-		t.Errorf("Jacque over Bahlul should be the first tie-break, got %d", j)
-	}
-	if j := tieBreak(e[1].Keys, e[2].Keys); j != 0 {
-		t.Errorf("a joint place has no tie-break, got %d", j)
+	tb := func(s ...string) []TieBreak {
+		var out []TieBreak
+		for _, x := range s {
+			t, _ := parseTieBreak(x)
+			out = append(out, t)
+		}
+		return out
 	}
 
-	counter := &Leaderboard{Template: "counter"}
-	if got := len(boardAwards(counter)); got != 2 {
-		t.Errorf("a counter board should only offer the present and best-day awards, got %d", got)
+	// Wins: Prabski 3 (4 plays), Si Lob 3 (3 plays), Jacque 2. Fewer plays breaks the tie.
+	check("wins", &SeasonAward{Metric: "wins", Most: true, TieBreaks: tb("-plays")}, "",
+		[]row{{1, "Si Lob"}, {2, "Prabski"}, {3, "Jacque Oui"}})
+	// Without a tie-break, Prabski and Si Lob share first.
+	check("wins joint", &SeasonAward{Metric: "wins", Most: true}, "",
+		[]row{{1, "Prabski"}, {1, "Si Lob"}, {3, "Jacque Oui"}})
+	// Least losses with at least 3 plays: Si Lob (0), then Jacque and Prabski (1 each; Jacque fewer plays).
+	check("least losses", &SeasonAward{Metric: "losses", Most: false, MinPlays: 3, TieBreaks: tb("-plays")}, "",
+		[]row{{1, "Si Lob"}, {2, "Jacque Oui"}, {3, "Prabski"}})
+	// Days present: Jacque (r1 played, r2 ticked) and Bahlul (r1, r2 extra points) and others.
+	check("days", &SeasonAward{Metric: "days", Most: true, TieBreaks: tb("+points")}, "",
+		[]row{{1, "Prabski"}, {2, "Mas Gembul"}, {3, "Jacque Oui"}})
+	// Streak: Si Lob 3 in a row; Prabski 2 (r1), loss, then 1.
+	check("streak", &SeasonAward{Metric: "streak", Most: true}, "",
+		[]row{{1, "Si Lob"}, {2, "Jacque Oui"}, {2, "Prabski"}})
+	// Win rate, at least 4 plays: Prabski 3/4, Jacque 2/3 is out.
+	check("win rate", &SeasonAward{Metric: "win_rate", Most: true, MinPlays: 4}, "",
+		[]row{{1, "Prabski"}, {2, "Mas Gembul"}})
+	// Best day: Si Lob 126 on r2; Prabski 122 on r1; Jacque 124 on r1.
+	check("best day", &SeasonAward{Metric: "best_day", Most: true}, "",
+		[]row{{1, "Si Lob"}, {2, "Jacque Oui"}, {3, "Prabski"}})
+	// Pairs: Jacque & Prabski 2 wins, Bahlul & Mas Gembul 1.
+	check("pairs", &SeasonAward{Metric: "pair_wins", Most: true, TieBreaks: tb("-pair_plays")}, "",
+		[]row{{1, "Jacque Oui & Prabski"}, {2, "Bahlul & Mas Gembul"}})
+	// One play day: on r2 Si Lob won 3, Prabski 1.
+	check("day", &SeasonAward{Metric: "wins", Most: true}, "r2", []row{{1, "Si Lob"}, {2, "Prabski"}})
+	// Points include extra points: Bahlul 30+20+42+10.
+	for _, e := range countAward(&SeasonAward{Metric: "points", Most: true}, d, "") {
+		if e.PlayerID == "c" && e.Keys[0] != 102 {
+			t.Errorf("Bahlul's points = %v, want 102 (extra points count)", e.Keys[0])
+		}
 	}
+
+	doubles := &Leaderboard{Template: "badminton_doubles"}
 	singles := &Leaderboard{Template: "badminton_singles"}
-	for _, a := range boardAwards(singles) {
-		if a.Key == AwardBestPair {
-			t.Errorf("singles shouldn't offer the best pair")
+	counter := &Leaderboard{Template: "counter"}
+	for _, c := range []struct {
+		name  string
+		board *Leaderboard
+		a     SeasonAward
+		want  string
+	}{
+		{"ok", doubles, SeasonAward{Name: " Paling   banyak menang ", Scope: ScopeSeason, Metric: "wins", Most: true, TieBreaks: tb("-plays", "+points")}, ""},
+		{"no name", doubles, SeasonAward{Scope: ScopeSeason, Metric: "wins"}, "err.award_name"},
+		{"long name", doubles, SeasonAward{Name: strings.Repeat("x", 41), Scope: ScopeSeason, Metric: "wins"}, "err.award_name"},
+		{"bad scope", doubles, SeasonAward{Name: "x", Scope: "year", Metric: "wins"}, "err.award_scope"},
+		{"days per play day", doubles, SeasonAward{Name: "x", Scope: ScopeDay, Metric: "days"}, "err.award_metric"},
+		{"tie-break only", doubles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "pair_plays"}, "err.award_metric"},
+		{"pairs on singles", singles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "pair_wins"}, "err.award_metric"},
+		{"wins on counter", counter, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "wins"}, "err.award_metric"},
+		{"days on counter", counter, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "days", MinPlays: 5}, ""},
+		{"min too high", doubles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "wins", MinPlays: 100}, "err.award_min"},
+		{"tie-break is the measure", doubles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "wins", TieBreaks: tb("-wins")}, "err.award_tiebreak"},
+		{"player tie-break on pairs", doubles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "pair_wins", TieBreaks: tb("+points")}, "err.award_tiebreak"},
+		{"three tie-breaks", doubles, SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "wins", TieBreaks: tb("+plays", "+points", "+days")}, "err.award_tiebreak"},
+	} {
+		a := c.a
+		if got := a.check(c.board); got != c.want {
+			t.Errorf("%s: check = %q, want %q", c.name, got, c.want)
+		}
+		if c.name == "ok" && a.Name != "Paling banyak menang" {
+			t.Errorf("name not tidied: %q", a.Name)
+		}
+		if c.name == "days on counter" && a.MinPlays != 0 {
+			t.Errorf("counter boards have no plays, so no minimum")
+		}
+	}
+	if n := len(boardExamples(counter)); n != 2 {
+		t.Errorf("counter boards fit 2 examples (present, best day), got %d", n)
+	}
+	for _, e := range boardExamples(singles) {
+		if e.Key == "best_pair" {
+			t.Errorf("singles shouldn't offer the pair example")
 		}
 	}
 }
 
-// TestSeasonAwards walks Penghargaan through a season: off by default, turned
-// on, counted live, fixed when the season ends, recounted, and back to live
-// when the end date moves later.
+// TestSeasonAwards walks an admin through Penghargaan (RFC-011): build
+// awards, see them live, fixed when over, recount, edit, delete.
 func TestSeasonAwards(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
@@ -135,20 +179,29 @@ func TestSeasonAwards(t *testing.T) {
 	if _, err := s.SaveMatch(ctx, tl.ID, owner.ID, rd, nil, res); err != nil {
 		t.Fatal(err)
 	}
-	// Si Lob: two points-only plays at the full 42, one at 41 (not a win).
+	// Si Lob: two points-only plays at the full 42, one at 41 (a loss).
 	for _, n := range []int{42, 42, 41} {
 		if err := s.AddScore(ctx, tl.ID, owner.ID, rd, id["Si Lob"], "", n, maxPlaysPerDay); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	do := func(user *User, method string, h http.HandlerFunc, form url.Values, query string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(method, "/t/club"+query, strings.NewReader(form.Encode()))
+	do := func(user *User, method string, h http.HandlerFunc, form url.Values, path map[string]string, query string) *httptest.ResponseRecorder {
+		var body *strings.Reader
+		if form != nil {
+			body = strings.NewReader(form.Encode())
+		} else {
+			body = strings.NewReader("")
+		}
+		r := httptest.NewRequest(method, "/t/club"+query, body)
 		if form != nil {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		}
 		r.SetPathValue("slug", "club")
 		r.SetPathValue("id", period.ID)
+		for k, v := range path {
+			r.SetPathValue(k, v)
+		}
 		if user != nil {
 			r = r.WithContext(context.WithValue(r.Context(), userCtxKey, user))
 		}
@@ -157,57 +210,91 @@ func TestSeasonAwards(t *testing.T) {
 		return w
 	}
 	board := func(user *User) string {
-		return do(user, "GET", app.handleTally, nil, "?season="+period.ID).Body.String()
+		return do(user, "GET", app.handleTally, nil, nil, "?season="+period.ID).Body.String()
+	}
+	menu := func(user *User) string {
+		return do(user, "GET", app.handleSeasonAwards, nil, nil, "?season="+period.ID).Body.String()
+	}
+	count := func(q string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := s.pool.QueryRow(ctx, q, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
 	}
 
-	// Off by default: visitors see nothing, admins a pointer to the settings.
+	// Nothing by default.
 	if b := board(nil); strings.Contains(b, `id="penghargaan"`) {
-		t.Errorf("a visitor shouldn't see Penghargaan before an admin turns awards on")
+		t.Errorf("no awards yet, so Ringkasan shouldn't show the card")
 	}
-	if b := board(owner); !strings.Contains(b, "Belum ada penghargaan") || !strings.Contains(b, "/periods/"+period.ID+"/awards") {
-		t.Errorf("an admin should see the empty card with Atur penghargaan")
-	}
-
-	// Members can't change the settings; admins can, and unknown keys are dropped.
-	save := url.Values{"award": {AwardMostWins, AwardBestPair, "most_smashes"}}
-	if w := do(jacque, "POST", app.handleSaveAwards, save, ""); w.Code == http.StatusSeeOther {
-		t.Errorf("a member saved the award settings")
-	}
-	if w := do(owner, "POST", app.handleSaveAwards, save, ""); w.Code != http.StatusSeeOther || !strings.Contains(w.Header().Get("Location"), "ok=season_awards_saved") {
-		t.Fatalf("saving the settings: %d %s", w.Code, w.Header().Get("Location"))
-	}
-	form := do(owner, "GET", app.handleAwardsForm, nil, "").Body.String()
-	if !strings.Contains(form, `value="most_wins" checked`) || !strings.Contains(form, `value="best_pair" checked`) || strings.Contains(form, `value="most_present" checked`) {
-		t.Errorf("the settings form should show most wins and best pair ticked")
+	if m := menu(nil); !strings.Contains(m, "Belum ada penghargaan") || strings.Contains(m, "Buat penghargaan") {
+		t.Errorf("a visitor should see the empty menu page without the create button")
 	}
 
-	// Live while the season runs: Si Lob's two 42s beat one match win.
+	mostWins := url.Values{"name": {"Paling banyak menang"}, "scope": {"season"}, "metric": {"wins"}, "dir": {"most"},
+		"tb1": {"-plays"}, "tb2": {"+points"}, "season": {period.ID}}
+	if w := do(jacque, "POST", app.handleCreateSeasonAward, mostWins, nil, ""); w.Code == http.StatusSeeOther {
+		t.Errorf("a member created an award")
+	}
+	// Preview without a name: shows the ranking, saves nothing.
+	pv := url.Values{"scope": {"season"}, "metric": {"wins"}, "dir": {"most"}, "season": {period.ID}, "preview": {"1"}}
+	if w := do(owner, "POST", app.handleCreateSeasonAward, pv, nil, ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Pratinjau") || !strings.Contains(w.Body.String(), "<strong>Si Lob</strong>") {
+		t.Errorf("preview: %d", w.Code)
+	}
+	if n := count(`SELECT count(*) FROM awards`); n != 0 {
+		t.Fatalf("a preview saved an award")
+	}
+	// A measure that doesn't fit a play day is refused.
+	bad := url.Values{"name": {"x"}, "scope": {"day"}, "metric": {"days"}, "dir": {"most"}}
+	if w := do(owner, "POST", app.handleCreateSeasonAward, bad, nil, ""); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("days per play day: %d", w.Code)
+	}
+	w := do(owner, "POST", app.handleCreateSeasonAward, mostWins, nil, "")
+	if w.Code != http.StatusSeeOther || !strings.Contains(w.Header().Get("Location"), "ok=season_award_saved") {
+		t.Fatalf("create: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	winsID := strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/penghargaan/")
+	king := url.Values{"name": {"Raja mabar"}, "scope": {"day"}, "metric": {"wins"}, "dir": {"most"}, "tb1": {"-plays"}}
+	if w := do(owner, "POST", app.handleCreateSeasonAward, king, nil, ""); w.Code != http.StatusSeeOther {
+		t.Fatalf("create day award: %d", w.Code)
+	}
+
+	// Live season award; the play day is over, so its winner gets fixed on the first load.
 	b := board(nil)
-	for _, want := range []string{"Sementara", "Paling banyak menang", "<strong>Si Lob</strong>", "2 menang", "Pasangan terbaik", "Jacque Oui &amp; Prabski"} {
+	for _, want := range []string{`id="penghargaan"`, "Sementara", "Paling banyak menang", "Si Lob", "2 menang", "Raja mabar"} {
 		if !strings.Contains(b, want) {
-			t.Errorf("live card: missing %q", want)
+			t.Errorf("Ringkasan card: missing %q", want)
 		}
 	}
-	if strings.Contains(b, "Paling rajin") {
-		t.Errorf("an award that's off shouldn't show")
+	if n := count(`SELECT count(*) FROM award_results WHERE round_id = $1`, roundID); n != 1 {
+		t.Errorf("the play day's winner should be fixed once, got %d", n)
+	}
+	if n := count(`SELECT count(*) FROM award_results WHERE target = $1`, period.ID); n != 0 {
+		t.Errorf("a running season's award shouldn't be fixed")
+	}
+	m := menu(owner)
+	for _, want := range []string{"Buat penghargaan", "Setiap musim", "Setiap mabar", "<strong>Si Lob</strong>", "Voting"} {
+		if !strings.Contains(m, want) {
+			t.Errorf("menu page: missing %q", want)
+		}
+	}
+	if p := do(owner, "GET", app.handlePeriodDetail, nil, nil, "").Body.String(); !strings.Contains(p, "/penghargaan?season="+period.ID) {
+		t.Errorf("the season page should link to Penghargaan")
 	}
 
-	// The season ends: the first page load fixes the winners.
+	// The season ends: the first load fixes the season award.
 	if _, err := s.pool.Exec(ctx, `UPDATE periods SET ends_on = $2 WHERE id = $1`, period.ID, today().AddDate(0, 0, -1)); err != nil {
 		t.Fatal(err)
 	}
-	if b := board(nil); !strings.Contains(b, "Final") || !strings.Contains(b, "<strong>Si Lob</strong>") {
+	if b := board(nil); !strings.Contains(b, "Final") || !strings.Contains(b, "Si Lob") {
 		t.Errorf("after the season ends the card should be final with Si Lob")
 	}
-	var places int
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM season_award_places WHERE period_id = $1`, period.ID).Scan(&places)
-	if places == 0 {
-		t.Fatal("no winners stored at the season's end")
+	if n := count(`SELECT count(*) FROM award_results WHERE target = $1`, period.ID); n != 1 {
+		t.Fatalf("season winners stored %d times", n)
 	}
-	var fixes int
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE entity = 'season_awards' AND action = 'fix'`).Scan(&fixes)
-	if fixes != 1 {
-		t.Errorf("fixing should be in the audit log once, got %d", fixes)
+	if n := count(`SELECT count(*) FROM audit_log WHERE entity = 'award' AND action = 'fix'`); n != 2 {
+		t.Errorf("fixes in the audit log = %d, want 2 (play day, season)", n)
 	}
 
 	// A late score doesn't change fixed winners, until an admin recounts.
@@ -217,39 +304,58 @@ func TestSeasonAwards(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if b := board(nil); !strings.Contains(b, "<strong>Si Lob</strong>") {
+	award := func() string {
+		return do(nil, "GET", app.handleSeasonAward, nil, map[string]string{"aid": winsID}, "?season="+period.ID).Body.String()
+	}
+	if a := award(); !strings.Contains(a, "<strong>Si Lob</strong>") || !strings.Contains(a, "Final") {
 		t.Errorf("fixed winners changed after a late score")
 	}
-	if w := do(owner, "POST", app.handleRecountAwards, url.Values{"form_token": {newToken()}}, ""); w.Code != http.StatusSeeOther {
+	rc := url.Values{"form_token": {newToken()}, "season": {period.ID}}
+	if w := do(jacque, "POST", app.handleRecountSeasonAward, rc, map[string]string{"aid": winsID}, ""); w.Code == http.StatusSeeOther {
+		t.Errorf("a member recounted")
+	}
+	if w := do(owner, "POST", app.handleRecountSeasonAward, rc, map[string]string{"aid": winsID}, ""); w.Code != http.StatusSeeOther {
 		t.Fatalf("recount: %d", w.Code)
 	}
-	if b := board(nil); !strings.Contains(b, "<strong>Jacque Oui</strong>") || !strings.Contains(b, "4 menang") {
+	if a := award(); !strings.Contains(a, "<strong>Jacque Oui</strong>") || !strings.Contains(a, "4 menang") {
 		t.Errorf("after the recount Jacque (1 match + 3 full scores) should lead")
 	}
 
-	// The end date moves later: the season runs again and the winners are dropped.
+	// Editing clears the stored winners; they're counted again with the new rule.
+	edit := url.Values{"name": {"Paling sedikit kalah"}, "scope": {"season"}, "metric": {"losses"}, "dir": {"least"}, "min_plays": {"2"}, "tb1": {"-plays"}}
+	if w := do(owner, "POST", app.handleEditSeasonAward, edit, map[string]string{"aid": winsID}, ""); w.Code != http.StatusSeeOther {
+		t.Fatalf("edit: %d", w.Code)
+	}
+	if n := count(`SELECT count(*) FROM award_results WHERE award_id = $1`, winsID); n != 0 {
+		t.Errorf("editing should clear the stored winners, %d left", n)
+	}
+	if a := award(); !strings.Contains(a, "Paling sedikit kalah") || !strings.Contains(a, "<strong>Jacque Oui</strong>") {
+		t.Errorf("after the edit Jacque (0 losses, 4 plays) should lead the least-losses award")
+	}
+
+	// The end date moves later: the season runs again and its winners are dropped.
 	if _, err := s.pool.Exec(ctx, `UPDATE periods SET ends_on = $2 WHERE id = $1`, period.ID, today().AddDate(0, 1, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if b := board(nil); !strings.Contains(b, "Sementara") {
-		t.Errorf("a running season should show the live card again")
+	if a := award(); !strings.Contains(a, "Sementara") {
+		t.Errorf("a running season should be live again")
 	}
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM season_award_places WHERE period_id = $1`, period.ID).Scan(&places)
-	if places != 0 {
-		t.Errorf("stored winners should be dropped while the season runs again")
+	if n := count(`SELECT count(*) FROM award_results WHERE target = $1`, period.ID); n != 0 {
+		t.Errorf("stored season winners should be dropped while the season runs again")
 	}
-	if w := do(owner, "POST", app.handleRecountAwards, url.Values{"form_token": {newToken()}}, ""); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "belum selesai") {
+	rc["form_token"] = []string{newToken()}
+	if w := do(owner, "POST", app.handleRecountSeasonAward, rc, map[string]string{"aid": winsID}, ""); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("recounting a running season: %d", w.Code)
 	}
 
-	// An archived season's settings are read-only.
-	if err := s.SetPeriodArchived(ctx, tl.ID, owner.ID, period.ID, true); err != nil {
-		t.Fatal(err)
+	// Delete: the award and its winners go.
+	if w := do(owner, "POST", app.handleDeleteSeasonAward, url.Values{}, map[string]string{"aid": winsID}, ""); w.Code != http.StatusSeeOther {
+		t.Fatalf("delete: %d", w.Code)
 	}
-	do(owner, "POST", app.handleSaveAwards, url.Values{"award": {AwardMostPresent}}, "")
-	var on int
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM season_awards_on WHERE period_id = $1`, period.ID).Scan(&on)
-	if on != 2 {
-		t.Errorf("an archived season's awards changed: %d on", on)
+	if n := count(`SELECT count(*) FROM awards WHERE id = $1`, winsID); n != 0 {
+		t.Errorf("award not deleted")
+	}
+	if w := do(nil, "GET", app.handleSeasonAward, nil, map[string]string{"aid": winsID}, ""); w.Code != http.StatusNotFound {
+		t.Errorf("a deleted award's page: %d", w.Code)
 	}
 }

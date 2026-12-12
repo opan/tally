@@ -348,26 +348,43 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 CREATE INDEX IF NOT EXISTS poll_votes_nominee_idx ON poll_votes (poll_id, nominee_id);
 CREATE INDEX IF NOT EXISTS poll_votes_voter_idx ON poll_votes (voter_id);
 
--- RFC-011 Penghargaan: awards counted from a season's data, no voting.
--- Awards an admin turned on for a season. No row = off.
-CREATE TABLE IF NOT EXISTS season_awards_on (
-    period_id uuid NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
-    award     text NOT NULL,
-    PRIMARY KEY (period_id, award)
+-- RFC-011 Penghargaan: awards admins build from a leaderboard's data, no voting.
+CREATE TABLE IF NOT EXISTS awards (
+    id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tally_id       uuid        NOT NULL REFERENCES tallies(id) ON DELETE CASCADE,
+    leaderboard_id uuid        NOT NULL REFERENCES leaderboards(id) ON DELETE CASCADE,
+    name           text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 40),
+    scope          text        NOT NULL CHECK (scope IN ('season', 'day')),
+    period_id      uuid        REFERENCES periods(id) ON DELETE CASCADE, -- one season only; NULL = every
+    round_id       uuid        REFERENCES rounds(id) ON DELETE CASCADE,  -- one play day only; NULL = every
+    metric         text        NOT NULL,
+    most           boolean     NOT NULL DEFAULT true,
+    min_plays      smallint    NOT NULL DEFAULT 0 CHECK (min_plays BETWEEN 0 AND 99),
+    tiebreaks      text[]      NOT NULL DEFAULT '{}', -- e.g. {"-plays","+points"}
+    created_at     timestamptz NOT NULL DEFAULT now()
 );
--- The fixed top three of every award that fits the board, stored once the
--- season has ended (or is archived), on or off, so turning one on later still
--- has its winners. Joint places share a number; position orders the rows.
-CREATE TABLE IF NOT EXISTS season_award_places (
-    period_id      uuid     NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
-    award          text     NOT NULL,
+CREATE INDEX IF NOT EXISTS awards_board_idx ON awards (leaderboard_id, created_at);
+-- A fixed result: an award for one season (target = the period) or one
+-- play day (target = the round), stored once it's over.
+CREATE TABLE IF NOT EXISTS award_results (
+    award_id  uuid        NOT NULL REFERENCES awards(id) ON DELETE CASCADE,
+    target    uuid        NOT NULL,
+    period_id uuid        NOT NULL REFERENCES periods(id) ON DELETE CASCADE,
+    round_id  uuid        REFERENCES rounds(id) ON DELETE CASCADE,
+    fixed_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (award_id, target)
+);
+CREATE INDEX IF NOT EXISTS award_results_period_idx ON award_results (period_id);
+-- Its top three. Joint places share a number; position orders the rows.
+CREATE TABLE IF NOT EXISTS award_places (
+    award_id       uuid     NOT NULL,
+    target         uuid     NOT NULL,
     position       smallint NOT NULL,
     place          smallint NOT NULL CHECK (place BETWEEN 1 AND 3),
     participant_id uuid     NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
-    partner_id     uuid     REFERENCES participants(id) ON DELETE CASCADE, -- best pair only
-    keys           float8[] NOT NULL, -- the count, then each tie-break value, in order
-    day            date,              -- best day only
-    PRIMARY KEY (period_id, award, position)
+    partner_id     uuid     REFERENCES participants(id) ON DELETE CASCADE, -- pair measures only
+    keys           float8[] NOT NULL, -- the measure, then each tie-break value, in order
+    day            date,              -- best_day only
+    PRIMARY KEY (award_id, target, position),
+    FOREIGN KEY (award_id, target) REFERENCES award_results (award_id, target) ON DELETE CASCADE
 );
--- When the winners were fixed; NULL while the season runs.
-ALTER TABLE periods ADD COLUMN IF NOT EXISTS awards_fixed_at timestamptz;

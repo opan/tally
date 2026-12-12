@@ -17,7 +17,7 @@ func TestLeaderboardUpgrade(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 	// Back to the shape before RFC-003.
-	if _, err := s.pool.Exec(ctx, `ALTER TABLE periods DROP COLUMN leaderboard_id; DROP TABLE leaderboards`); err != nil {
+	if _, err := s.pool.Exec(ctx, `DROP TABLE award_places, award_results, awards; ALTER TABLE periods DROP COLUMN leaderboard_id; DROP TABLE leaderboards`); err != nil {
 		t.Fatal(err)
 	}
 	u, _ := s.CreateUser(ctx, "owner", "x")

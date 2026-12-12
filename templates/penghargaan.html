@@ -1,0 +1,67 @@
+{{define "title"}}{{.T "award.page_title"}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$p := $d.Period}}
+<div class="pagehead">
+  <h2 class="pagetitle">{{.T "award.page_title"}}</h2>
+  {{if and $d.IsAdmin $p}}<a class="btn primary" href="{{$d.NewPath}}">{{.T "award.new"}}</a>{{end}}
+</div>
+<p class="muted">{{.T "award.page_lead"}}</p>
+
+{{if gt (len $d.Periods) 1}}
+<form method="get" class="boardsel seasonpick" data-autosubmit>
+  {{if $d.MultiBoard}}<input type="hidden" name="board" value="{{$d.Board.Slug}}">{{end}}
+  <label><span class="muted small">{{.T "board.season"}}</span>
+    <select name="season">{{range $d.Periods}}<option value="{{.ID}}"{{if eq .ID $p.ID}} selected{{end}}>{{.Name}}{{if .Archived}} ({{$.T "season.status_archived"}}){{end}}</option>{{end}}</select>
+  </label>
+  <noscript><button type="submit" class="btn small">{{.T "board.show"}}</button></noscript>
+</form>
+{{end}}
+
+{{if not $p}}
+<section class="card"><p class="muted">{{.T "award.no_season"}}</p></section>
+{{else if not $d.Any}}
+<section class="card">
+  <p>{{.T "award.none"}}{{if $d.IsAdmin}} {{.T "award.none_admin"}}{{end}}</p>
+  {{if $d.IsAdmin}}<a class="btn primary small" href="{{$d.NewPath}}">{{.T "award.new"}}</a>{{end}}
+</section>
+{{else if eq $p.Status "upcoming"}}
+<section class="card">
+  <div class="cardhead"><h2>{{$p.Name}}</h2><span class="badge">{{.T "season.status_upcoming"}}</span></div>
+  <p class="muted small">{{.T "award.upcoming" ($.Date $p.StartsOn)}}{{if $d.Upcoming}} {{range $i, $n := $d.Upcoming}}{{if $i}}, {{end}}{{$n}}{{end}}.{{end}}</p>
+</section>
+{{else}}
+<section class="card awards">
+  <div class="cardhead">
+    <h2>{{$p.Name}}</h2>
+    {{if $d.Live}}<span class="badge">{{.T "award.badge_live"}}</span>{{else}}<span class="badge gold">{{.T "award.badge_final"}}</span>{{end}}
+  </div>
+  <p class="muted small">{{if $d.Live}}{{.T "award.lead_live" ($.Date $p.EndsOn)}}{{else}}{{.T "award.lead_final" $p.Name}}{{end}}</p>
+  {{if $d.Season}}
+  <ul class="rows">
+    {{range $d.Season}}<li>
+      <div class="aw-head">{{template "awardicon"}}{{.Award.Name}} <span class="badge">{{.Scope}}</span></div>
+      {{template "awardrank" (dict "P" $ "V" .)}}
+      <div class="aw-links"><a class="btn small ghost" href="{{.Path}}?season={{$p.ID}}">{{$.T "award.details"}}</a></div>
+    </li>{{end}}
+  </ul>
+  {{else}}<p class="aw-empty">{{.T "award.no_season_awards"}}</p>{{end}}
+</section>
+
+{{if $d.Days}}
+<section class="card awards">
+  <div class="cardhead"><h2>{{.T "award.days_title"}}</h2></div>
+  <p class="muted small">{{.T "award.days_lead"}}</p>
+  <ul class="rows">
+    {{range $d.Days}}<li>
+      <div class="aw-head">{{template "awardicon"}}{{.Award.Name}} <span class="badge">{{.Scope}}</span></div>
+      {{template "awarddays" (dict "P" $ "V" .)}}
+      <div class="aw-links"><a class="btn small ghost" href="{{.Path}}?season={{$p.ID}}">{{if .More}}{{$.T "award.all_days"}}{{else}}{{$.T "award.details"}}{{end}}</a></div>
+    </li>{{end}}
+  </ul>
+</section>
+{{end}}
+{{end}}
+
+{{if $p}}{{template "pollcard" (dict "P" $ "Polls" $d.Polls "New" $d.NewPoll)}}{{end}}
+{{end}}

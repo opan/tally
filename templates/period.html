@@ -28,9 +28,11 @@
   </div>{{end}}
 </section>
 
-{{if not $d.Admin}}{{$new := ""}}{{if not $p.Archived}}{{$new = print "/t/" $t.Slug "/periods/" $p.ID "/polls/new"}}{{end}}
-{{template "awardcard" (dict "P" $ "Card" $d.Awards)}}
-{{template "pollcard" (dict "P" $ "Polls" $d.Polls "New" $new)}}{{end}}
+{{if not $d.Admin}}
+<section class="card awardlink">
+  <p>{{template "awardicon"}} {{.T "award.season_link_text"}}</p>
+  <a class="btn small" href="{{$d.AwardsPath}}">{{.T "award.season_link"}}</a>
+</section>{{end}}
 
 {{range $d.Months}}
 <section class="card">

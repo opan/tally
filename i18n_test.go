@@ -65,12 +65,15 @@ func TestReferencedKeysExist(t *testing.T) {
 		used["roster."+strings.Replace(k, "_", ".", 1)] = true
 	}
 	// Penghargaan's dynamic keys (awards.go).
-	for _, d := range awardDefs {
-		used["award."+d.Key] = true
-		used["award."+d.Key+"_help"] = true
-		for _, k := range d.TB {
-			used[k] = true
+	for _, m := range awardMetrics {
+		used["award.m."+m.Key] = true
+		if m.Key != "pair_wins" { // never a tie-break
+			used["award.more."+m.Key] = true
+			used["award.less."+m.Key] = true
 		}
+	}
+	for _, e := range awardExamples {
+		used["award.ex."+e.Key] = true
 	}
 	for _, p := range presets {
 		used[p.NameKey()] = true

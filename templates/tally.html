@@ -78,7 +78,7 @@
   <p class="placeholder">{{$.T "tally.board_empty"}}</p>
   {{end}}
 </section>
-{{template "awardcard" (dict "P" $ "Card" $d.Awards)}}
+{{template "awardmini" (dict "P" $ "Card" $d.Awards)}}
 {{template "pollcard" (dict "P" $ "Polls" $d.Polls "New" "")}}
 
 {{if $d.Results}}
