@@ -133,6 +133,7 @@ func main() {
 	mux.HandleFunc("POST /t/{slug}/penghargaan/{aid}/edit", app.handleEditSeasonAward)
 	mux.HandleFunc("POST /t/{slug}/penghargaan/{aid}/delete", app.handleDeleteSeasonAward)
 	mux.HandleFunc("POST /t/{slug}/penghargaan/{aid}/recount", app.handleRecountSeasonAward)
+	mux.HandleFunc("GET /t/{slug}/penghargaan/{aid}/poster", app.handleSeasonAwardPoster)
 	mux.HandleFunc("GET /t/{slug}/periods/{id}/polls/new", app.handleNewPollForm)
 	mux.HandleFunc("POST /t/{slug}/periods/{id}/polls/new", app.handleCreatePoll)
 	mux.HandleFunc("GET /t/{slug}/polls/{pid}", app.handlePoll)
