@@ -44,7 +44,7 @@
       {{range .Days}}
       <div class="weekday">
         <div class="wd-main">
-          <a href="{{$d.RoundHref .Round.ID}}"><strong>{{$.T "round.label" .Round.WeekLabel}}</strong> &middot; {{$.Weekday .Round.PlayedOn}} {{$.DayMonth .Round.PlayedOn}}</a>
+          <a href="{{$d.RoundHref .Round.ID}}"><strong>{{$.T "round.label" .Round.WeekLabel}}</strong> &middot; {{$.Weekday .Round.PlayedOn}} {{$.DayMonth .Round.PlayedOn}}</a>{{template "daykind" (dict "P" $ "K" .Round.Kind)}}
           {{if .Stats.Players}}
           <span class="muted small">{{$.T "season.day_stats" .Stats.Players .Stats.Plays .Stats.Points}}</span>
           <span class="small">{{$.T "season.top" .Stats.TopName .Stats.TopPoints}}</span>

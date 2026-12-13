@@ -985,5 +985,15 @@
   "err.award_tiebreak": "That tie-break doesn't fit: pick one other than the measure, and for pairs pick plays or points together.",
   "award.poster_day": "Play day %s",
   "award.badge_days": "%d play days",
-  "award.badge_with": "with %s"
+  "award.badge_with": "with %s",
+  "day.kind.mabar": "Mabar",
+  "day.kind.sparing": "Sparring",
+  "play.kind": "Type",
+  "play.kind_help": "Points count on every type. Awards choose which types of day they count.",
+  "err.day_kind": "Choose the type of day: Mabar or Sparring.",
+  "award.f_kinds": "Days counted",
+  "award.f_kinds_help": "Plays on other types of day don't count for this award. One chosen play day always counts.",
+  "award.rule_kinds": "days: %s",
+  "award.and": " and ",
+  "err.award_day_kinds": "Choose at least one type of day to count."
 }

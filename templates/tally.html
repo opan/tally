@@ -25,7 +25,7 @@
   <header class="boardhead">
     <p class="eyebrow">{{.Name}} {{template "seasonbadge" (dict "P" $ "S" .)}} <span class="muted">({{$.Date .StartsOn}} – {{$.Date .EndsOn}})</span></p>
     <div class="boardhead-row">
-      {{if $d.Day}}<h2 class="ribbon">{{$.T "round.label" $d.Day.WeekLabel}} – {{$.Date $d.Day.PlayedOn}}</h2>
+      {{if $d.Day}}<h2 class="ribbon">{{$.T "round.label" $d.Day.WeekLabel}} – {{$.Date $d.Day.PlayedOn}}{{if ne $d.Day.Kind "mabar"}} · {{$.T (print "day.kind." $d.Day.Kind)}}{{end}}</h2>
       {{else if $d.Round}}<h2 class="ribbon">{{$.T "board.all_weeks"}} – {{$.T "board.until" ($.Date $d.Round.PlayedOn)}}</h2>{{end}}
       {{if $d.Standings}}<a class="btn small" href="/t/{{$t.Slug}}/poster?season={{$d.Period.ID}}{{with $d.Day}}&day={{.ID}}{{end}}">{{$.T "poster.make"}}</a>{{end}}
     </div>
@@ -40,7 +40,7 @@
     {{end}}
     {{if $d.Rounds}}
     <label><span class="muted small">{{$.T "board.week"}}</span>
-      <select name="day"><option value="">{{$.T "board.all_weeks"}}</option>{{range $d.Rounds}}<option value="{{.ID}}" {{if and $d.Day (eq .ID $d.Day.ID)}}selected{{end}}>{{$.T "round.label" .WeekLabel}} · {{$.Date .PlayedOn}}</option>{{end}}</select>
+      <select name="day"><option value="">{{$.T "board.all_weeks"}}</option>{{range $d.Rounds}}<option value="{{.ID}}" {{if and $d.Day (eq .ID $d.Day.ID)}}selected{{end}}>{{$.T "round.label" .WeekLabel}} · {{$.Date .PlayedOn}}{{if ne .Kind "mabar"}} · {{$.T (print "day.kind." .Kind)}}{{end}}</option>{{end}}</select>
     </label>
     {{end}}
     <noscript><button type="submit" class="btn small">{{$.T "board.show"}}</button></noscript>

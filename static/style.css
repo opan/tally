@@ -904,3 +904,7 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .awbadges .aw-ic { width: 26px; height: 26px; flex: none; color: var(--gold); }
 .awbadges strong { display: block; overflow-wrap: anywhere; }
 .awbadges .small { display: block; }
+
+/* RFC-012: the award form's day types, as checkboxes */
+.kindchecks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.kindchecks legend { font-weight: 600; font-size: .92rem; margin-bottom: 6px; padding: 0; }

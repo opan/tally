@@ -142,6 +142,82 @@ func TestCountAwards(t *testing.T) {
 	}
 }
 
+// TestAwardDayKinds checks that awards only count the day types they pick
+// (RFC-012), and that one chosen play day counts whatever its type.
+func TestAwardDayKinds(t *testing.T) {
+	day := func(n int) time.Time { return time.Date(2026, 10, n, 0, 0, 0, 0, time.UTC) }
+	p := func(who, round string, res int8) awardPlay {
+		return awardPlay{Player: who, Round: round, Result: res, Points: 42, Side: ""}
+	}
+	d := &seasonAwardData{
+		Names:     map[string]string{"a": "Jacque Oui", "b": "Prabski", "e": "Si Lob"},
+		RoundDate: map[string]time.Time{"r1": day(4), "r2": day(11)},
+		RoundKind: map[string]string{"r1": DayMabar, "r2": "sparing"},
+		// Jacque wins twice on the mabar; Si Lob three times at the sparing.
+		Plays:   []awardPlay{p("a", "r1", resWin), p("a", "r1", resWin), p("b", "r1", resWin), p("e", "r2", resWin), p("e", "r2", resWin), p("e", "r2", resWin)},
+		Present: []awardPresence{{Player: "e", Round: "r2"}, {Player: "b", Round: "r1"}},
+	}
+	top := func(a *SeasonAward, round string) string {
+		r := countAward(a, d, round)
+		if len(r) == 0 {
+			return ""
+		}
+		return d.Names[r[0].PlayerID]
+	}
+	mabar := &SeasonAward{Metric: "wins", Most: true}
+	if got := top(mabar, ""); got != "Jacque Oui" {
+		t.Errorf("default (Mabar only): winner %q, want Jacque Oui (the sparing doesn't count)", got)
+	}
+	both := &SeasonAward{Metric: "wins", Most: true, DayKinds: []string{DayMabar, "sparing"}}
+	if got := top(both, ""); got != "Si Lob" {
+		t.Errorf("Mabar and Sparing: winner %q, want Si Lob", got)
+	}
+	sparing := &SeasonAward{Metric: "days", Most: true, DayKinds: []string{"sparing"}}
+	if r := countAward(sparing, d, ""); len(r) != 1 || d.Names[r[0].PlayerID] != "Si Lob" {
+		t.Errorf("Sparing only, days present: %v", r)
+	}
+
+	// Play-day awards: every play day means the chosen types; one chosen day counts anyway.
+	p1 := &Period{ID: "p", EndsOn: day(31)}
+	rounds := []AwardRound{{ID: "r2", On: day(11), Kind: "sparing"}, {ID: "r1", On: day(4), Kind: DayMabar}}
+	ids := func(awards ...SeasonAward) []string {
+		var out []string
+		for _, t := range awardTargets(p1, rounds, awards) {
+			out = append(out, t.ID)
+		}
+		return out
+	}
+	if got := ids(SeasonAward{ID: "k", Scope: ScopeDay, Metric: "wins"}); len(got) != 1 || got[0] != "r1" {
+		t.Errorf("every play day, Mabar only: targets %v, want [r1]", got)
+	}
+	if got := ids(SeasonAward{ID: "k", Scope: ScopeDay, Metric: "wins", DayKinds: []string{DayMabar, "sparing"}}); len(got) != 2 {
+		t.Errorf("every play day, both types: targets %v", got)
+	}
+	if got := ids(SeasonAward{ID: "k", Scope: ScopeDay, RoundID: "r2", Metric: "wins"}); len(got) != 1 || got[0] != "r2" {
+		t.Errorf("the chosen sparing day should count: targets %v", got)
+	}
+
+	// The form's choice is checked and tidied.
+	b := &Leaderboard{Template: "badminton_doubles"}
+	for _, c := range []struct {
+		kinds []string
+		want  string
+		after []string
+	}{
+		{nil, "", []string{DayMabar}},
+		{[]string{}, "err.award_day_kinds", nil},
+		{[]string{"turnamen"}, "err.award_day_kinds", nil},
+		{[]string{"sparing", DayMabar, "sparing"}, "", []string{DayMabar, "sparing"}},
+	} {
+		a := SeasonAward{Name: "x", Scope: ScopeSeason, Metric: "wins", Most: true, DayKinds: c.kinds}
+		if got := a.check(b); got != c.want {
+			t.Errorf("kinds %v: check = %q, want %q", c.kinds, got, c.want)
+		} else if got == "" && strings.Join(a.DayKinds, ",") != strings.Join(c.after, ",") {
+			t.Errorf("kinds %v: tidied to %v, want %v", c.kinds, a.DayKinds, c.after)
+		}
+	}
+}
+
 // TestSeasonAwards walks an admin through Penghargaan (RFC-011): build
 // awards, see them live, fixed when over, recount, edit, delete.
 func TestSeasonAwards(t *testing.T) {
@@ -397,5 +473,141 @@ func TestSeasonAwards(t *testing.T) {
 	}
 	if w := do(nil, "GET", app.handleSeasonAward, nil, map[string]string{"aid": winsID}, ""); w.Code != http.StatusNotFound {
 		t.Errorf("a deleted award's page: %d", w.Code)
+	}
+}
+
+// TestDayKinds walks through RFC-012: an admin starts a Sparing day, the
+// badge shows, a mabar award skips it, and changing a day's type after its
+// winner was fixed clears that winner.
+func TestDayKinds(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	app := &App{store: s, tmpl: buildTemplates(), guard: newSubmitGuard(time.Hour)}
+	owner, _ := s.CreateUser(ctx, "owner", "x")
+	tl, err := s.CreateTally(ctx, owner.ID, Tally{Slug: "club", Name: "Badminton Sampai Pingsan", Visibility: VisibilityLink}, Leaderboard{Template: "badminton_doubles"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.AddParticipants(ctx, tl.ID, owner.ID, []string{"Jacque Oui", "Si Lob"}); err != nil {
+		t.Fatal(err)
+	}
+	players, _ := s.ListParticipants(ctx, tl.ID)
+	id := map[string]string{}
+	for _, p := range players {
+		id[p.Name] = p.ID
+	}
+	start := today().AddDate(0, 0, -20)
+	period, err := s.CreatePeriod(ctx, owner.ID, Period{TallyID: tl.ID, LeaderboardID: defaultBoard(t, s, tl.ID), Name: "Musim 1", StartsOn: start, EndsOn: start.AddDate(0, 3, 0), Scoring: DefaultContinuous})
+	if err != nil {
+		t.Fatal(err)
+	}
+	do := func(method string, h http.HandlerFunc, form url.Values, path map[string]string, query string) *httptest.ResponseRecorder {
+		body := strings.NewReader("")
+		if form != nil {
+			body = strings.NewReader(form.Encode())
+		}
+		r := httptest.NewRequest(method, "/t/club"+query, body)
+		if form != nil {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		r.SetPathValue("slug", "club")
+		r.SetPathValue("id", period.ID)
+		for k, v := range path {
+			r.SetPathValue(k, v)
+		}
+		r = r.WithContext(context.WithValue(r.Context(), userCtxKey, owner))
+		w := httptest.NewRecorder()
+		h(w, r)
+		return w
+	}
+	startDay := func(on time.Time, kind string) (string, int) {
+		w := do("POST", app.handleCreateRound, url.Values{"played_on": {on.Format(dateLayout)}, "kind": {kind}}, nil, "")
+		return strings.TrimPrefix(w.Header().Get("Location"), "/t/club/rounds/"), w.Code
+	}
+	if _, code := startDay(start.AddDate(0, 0, 1), "turnamen"); code != http.StatusUnprocessableEntity {
+		t.Errorf("unknown day type: %d", code)
+	}
+	mabarID, _ := startDay(start.AddDate(0, 0, 1), "")
+	sparID, code := startDay(start.AddDate(0, 0, 8), "sparing")
+	if code != http.StatusSeeOther {
+		t.Fatalf("start sparing day: %d", code)
+	}
+	if rd, _ := s.RoundByID(ctx, tl.ID, sparID); rd.Kind != "sparing" {
+		t.Fatalf("kind = %q", rd.Kind)
+	}
+	if rd, _ := s.RoundByID(ctx, tl.ID, mabarID); rd.Kind != DayMabar {
+		t.Fatalf("default kind = %q", rd.Kind)
+	}
+	// Si Lob wins on the mabar day, Jacque twice at the sparing.
+	for rid, who := range map[string][]string{mabarID: {"Si Lob"}, sparID: {"Jacque Oui", "Jacque Oui"}} {
+		rd, _ := s.RoundByID(ctx, tl.ID, rid)
+		for _, w := range who {
+			if err := s.AddScore(ctx, tl.ID, owner.ID, rd, id[w], "", 42, maxPlaysPerDay); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if p := do("GET", app.handlePlay, nil, nil, "").Body.String(); !strings.Contains(p, `<span class="badge daykind">Sparing</span>`) {
+		t.Errorf("the Main page should mark the sparing day")
+	}
+	if b := do("GET", app.handleTally, nil, nil, "?season="+period.ID).Body.String(); !strings.Contains(b, " · Sparing</option>") {
+		t.Errorf("the board's day picker should mark the sparing day")
+	}
+
+	mk := func(form url.Values) string {
+		t.Helper()
+		w := do("POST", app.handleCreateSeasonAward, form, nil, "")
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("create %s: %d", form.Get("name"), w.Code)
+		}
+		return strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/penghargaan/")
+	}
+	if w := do("POST", app.handleCreateSeasonAward, url.Values{"name": {"x"}, "scope": {"season"}, "metric": {"wins"}, "day_kinds": {""}}, nil, ""); w.Code != http.StatusUnprocessableEntity ||
+		!strings.Contains(w.Body.String(), "Pilih minimal satu jenis hari") {
+		t.Errorf("no day type ticked: %d", w.Code)
+	}
+	wins := mk(url.Values{"name": {"Paling banyak menang"}, "scope": {"season"}, "metric": {"wins"}, "dir": {"most"}, "day_kinds": {"", "mabar"}})
+	all := mk(url.Values{"name": {"Menang di semua hari"}, "scope": {"season"}, "metric": {"wins"}, "dir": {"most"}, "day_kinds": {"", "mabar", "sparing"}})
+	king := mk(url.Values{"name": {"Raja mabar"}, "scope": {"day"}, "metric": {"wins"}, "dir": {"most"}, "day_kinds": {"", "mabar"}})
+
+	award := func(aid string) string {
+		return do("GET", app.handleSeasonAward, nil, map[string]string{"aid": aid}, "?season="+period.ID).Body.String()
+	}
+	if a := award(wins); !strings.Contains(a, "<strong>Si Lob</strong>") {
+		t.Errorf("Mabar only: Si Lob should lead (Jacque's wins were at the sparing)")
+	}
+	if a := award(all); !strings.Contains(a, "<strong>Jacque Oui</strong>") || !strings.Contains(a, "hari: Mabar dan Sparing") {
+		t.Errorf("both types: Jacque should lead, and the rule should say which days")
+	}
+	if a := award(king); strings.Count(a, `<span class="d">`) != 1 {
+		t.Errorf("Raja mabar should only list the mabar day")
+	}
+	count := func(q string, args ...any) int {
+		var n int
+		if err := s.pool.QueryRow(ctx, q, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if n := count(`SELECT count(*) FROM award_results WHERE award_id = $1`, king); n != 1 {
+		t.Fatalf("the mabar day's winner should be fixed, got %d", n)
+	}
+
+	// The mabar day turns out to be a sparing: its fixed winner goes.
+	setup := url.Values{"courts": {"1"}, "kind": {"sparing"}}
+	if w := do("POST", app.handleRoundSetup, setup, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusSeeOther {
+		t.Fatalf("setup: %d", w.Code)
+	}
+	if n := count(`SELECT count(*) FROM audit_log WHERE entity = 'round' AND entity_id = $1 AND action = 'update' AND after->>'kind' = 'sparing'`, mabarID); n != 1 {
+		t.Errorf("the type change should be in the audit log, got %d", n)
+	}
+	if a := award(king); !strings.Contains(a, "Belum ada mabar") && strings.Count(a, `<span class="d">`) != 0 {
+		t.Errorf("no mabar day left, so no Raja mabar")
+	}
+	if n := count(`SELECT count(*) FROM award_results WHERE award_id = $1`, king); n != 0 {
+		t.Errorf("the stored winner of a day that's now a sparing should go, %d left", n)
+	}
+	if w := do("POST", app.handleRoundSetup, url.Values{"courts": {"1"}, "kind": {"turnamen"}}, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("unknown type in setup: %d", w.Code)
 	}
 }

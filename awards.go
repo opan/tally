@@ -107,7 +107,29 @@ type SeasonAward struct {
 	Most          bool
 	MinPlays      int
 	TieBreaks     []TieBreak
+	DayKinds      []string // the day types it counts (RFC-012); Mabar only by default
 	CreatedAt     time.Time
+}
+
+// countsKind says whether the award counts play days of type kind.
+func (a *SeasonAward) countsKind(kind string) bool {
+	if kind == "" {
+		kind = DayMabar
+	}
+	if len(a.DayKinds) == 0 {
+		return kind == DayMabar // not set: the default
+	}
+	return slices.Contains(a.DayKinds, kind)
+}
+
+// allKinds says whether the award counts every day type there is.
+func (a *SeasonAward) allKinds() bool {
+	for _, k := range dayKinds {
+		if !a.countsKind(k) {
+			return false
+		}
+	}
+	return true
 }
 
 // Pair reports whether the award ranks doubles pairs.
@@ -163,6 +185,19 @@ func (a *SeasonAward) check(b *Leaderboard) string {
 	if len(a.TieBreaks) > maxAwardTieBreaks {
 		return "err.award_tiebreak"
 	}
+	if a.DayKinds == nil {
+		a.DayKinds = []string{DayMabar} // not given: the default
+	}
+	var kinds []string
+	for _, k := range dayKinds { // known types only, in list order, once each
+		if slices.Contains(a.DayKinds, k) {
+			kinds = append(kinds, k)
+		}
+	}
+	if len(kinds) == 0 {
+		return "err.award_day_kinds"
+	}
+	a.DayKinds = kinds
 	seen := map[string]bool{a.Metric: true}
 	for _, t := range a.TieBreaks {
 		tm, ok := awardMetricByKey(t.Metric)
@@ -256,9 +291,37 @@ type awardPresence struct{ Player, Round string }
 type seasonAwardData struct {
 	Names     map[string]string
 	RoundDate map[string]time.Time
-	Plays     []awardPlay // in play order: by play day, then entry time
+	RoundKind map[string]string // day type per play day (RFC-012)
+	Plays     []awardPlay       // in play order: by play day, then entry time
 	Extra     []awardPoints
 	Present   []awardPresence
+}
+
+// only keeps the play days of the types the award counts; a play day's own
+// target is picked by type already (awardTargets).
+func (d *seasonAwardData) only(a *SeasonAward) *seasonAwardData {
+	if a.allKinds() {
+		return d
+	}
+	keep := func(round string) bool { return a.countsKind(d.RoundKind[round]) }
+	out := *d
+	out.Plays, out.Extra, out.Present = nil, nil, nil
+	for _, p := range d.Plays {
+		if keep(p.Round) {
+			out.Plays = append(out.Plays, p)
+		}
+	}
+	for _, e := range d.Extra {
+		if keep(e.Round) {
+			out.Extra = append(out.Extra, e)
+		}
+	}
+	for _, p := range d.Present {
+		if keep(p.Round) {
+			out.Present = append(out.Present, p)
+		}
+	}
+	return &out
 }
 
 // awardStat is one player's (or pair's) counts in a season or on a play day.
@@ -423,6 +486,9 @@ func (s *awardStat) value(metric string, d *seasonAwardData) float64 {
 
 // countAward ranks the season (round "") or one play day for an award.
 func countAward(a *SeasonAward, d *seasonAwardData, round string) []AwardEntry {
+	if round == "" {
+		d = d.only(a)
+	}
 	var stats []*awardStat
 	if a.Pair() {
 		stats = d.pairs(round)

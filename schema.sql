@@ -81,6 +81,8 @@ ALTER TABLE rounds DROP COLUMN IF EXISTS label;
 ALTER TABLE rounds ADD COLUMN IF NOT EXISTS courts smallint NOT NULL DEFAULT 1 CHECK (courts BETWEEN 1 AND 3);
 ALTER TABLE rounds ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 CREATE UNIQUE INDEX IF NOT EXISTS rounds_period_date_uniq ON rounds (period_id, played_on);
+-- RFC-012: the day's type; points count on every type, awards pick which.
+ALTER TABLE rounds ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'mabar' CHECK (kind IN ('mabar', 'sparing'));
 
 -- Who showed up on a play day; the shuffle picks from these.
 CREATE TABLE IF NOT EXISTS round_attendance (
@@ -363,6 +365,7 @@ CREATE TABLE IF NOT EXISTS awards (
     tiebreaks      text[]      NOT NULL DEFAULT '{}', -- e.g. {"-plays","+points"}
     created_at     timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE awards ADD COLUMN IF NOT EXISTS day_kinds text[] NOT NULL DEFAULT '{mabar}'; -- RFC-012: the day types it counts
 CREATE INDEX IF NOT EXISTS awards_board_idx ON awards (leaderboard_id, created_at);
 -- A fixed result: an award for one season (target = the period) or one
 -- play day (target = the round), stored once it's over.

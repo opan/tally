@@ -3,7 +3,7 @@
 {{if not .Data.SiteAdmin}}{{template "tallyhead" .}}{{end}}
 {{$t := .Data.Tally}}{{$d := .Data}}
 <p class="small"><a href="{{$d.SeasonHref}}">&larr; {{if $d.SiteAdmin}}{{$t.Name}} &middot; {{end}}{{$d.Period.Name}}</a></p>
-<h1>{{.T "round.label" $d.Round.WeekLabel}} &middot; {{.Weekday $d.Round.PlayedOn}} {{.Date $d.Round.PlayedOn}}</h1>
+<h1>{{.T "round.label" $d.Round.WeekLabel}} &middot; {{.Weekday $d.Round.PlayedOn}} {{.Date $d.Round.PlayedOn}}{{template "daykind" (dict "P" $ "K" $d.Round.Kind)}}</h1>
 <p class="muted">{{$d.Period.Name}} &middot; {{.Rule $d.Period.Scoring}}</p>
 {{if $d.SiteAdmin}}<p class="alert info">{{.T "admin.readonly"}}</p>{{else}}<p class="alert info">{{.T "season.archived_day"}}</p>{{end}}
 

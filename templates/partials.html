@@ -320,6 +320,9 @@
 {{/* awardicon: the trophy on Penghargaan (RFC-011) */}}
 {{define "awardicon"}}<svg class="aw-ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v6h10v6c0 8-6 14-13 15-2 5-5 8-7 9v6h8v8H22v-8h8v-6c-2-1-5-4-7-9-7-1-13-7-13-15v-6h10zm-4 12c0 4 2 7 5 8-1-3-1-5-1-8zm32 0h-4c0 3 0 5-1 8 3-1 5-4 5-8z" fill="currentColor"/></svg>{{end}}
 
+{{/* daykind: dict P (page) K (day type): a badge for play days that aren't a Mabar (RFC-012) */}}
+{{define "daykind"}}{{if and .K (ne .K "mabar")}} <span class="badge daykind">{{.P.T (print "day.kind." .K)}}</span>{{end}}{{end}}
+
 {{/* awardrank: dict P (page) V (awardView): an award's winner, places 2-3 and tie-break notes (RFC-011) */}}
 {{define "awardrank"}}{{$P := .P}}{{$v := .V}}
 {{if $v.Empty}}<p class="aw-empty">{{$P.T "award.none_yet"}}</p>{{else}}
