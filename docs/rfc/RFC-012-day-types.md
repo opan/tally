@@ -1,6 +1,6 @@
 # RFC-012: Day types (Mabar, Sparing)
 
-- **Status:** Draft for review (opan, 2026-12-13)
+- **Status:** Accepted (opan, 2026-12-13, PR #55)
 - **Author:** opan
 - **Created:** 2026-12-13
 - **Scope:** every tally, both login modes
@@ -106,5 +106,5 @@ The guide (ID and EN) gets a short paragraph under *Main* and one line under *Pe
 
 ## 8. Plan
 
-- [ ] This RFC.
+- [x] This RFC (#55).
 - [ ] One PR: the columns, the forms, the badge, the award filter, guide, tests.
