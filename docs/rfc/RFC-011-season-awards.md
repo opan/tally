@@ -230,6 +230,7 @@ CREATE TABLE IF NOT EXISTS award_places (
 | `GET`/`POST /t/{slug}/penghargaan/{id}/edit` | admins | Change it |
 | `POST /t/{slug}/penghargaan/{id}/delete` | admins | Delete it |
 | `POST /t/{slug}/penghargaan/{id}/recount` | admins | Count a finished season again |
+| `GET /t/{slug}/penghargaan/{id}/poster` | who can see the board | Winner poster once fixed, `?season=` or `?day=` |
 
 - Forms use the existing `form_token` guard where a double submit would matter. Creating,
   editing, deleting, fixing and recounting go to the audit log.
@@ -257,7 +258,7 @@ CREATE TABLE IF NOT EXISTS award_places (
 ## 10. Plan
 
 - [x] This RFC, with opan's answers (§2), and the mock-up of the menu (2026-12-12).
-- [ ] PR 1 (#51, reworked): awards table, counting and measures, the menu page, form with
+- [x] PR 1 (#51, reworked): awards table, counting and measures, the menu page, form with
       examples and preview, award page, Ringkasan card, season page link, fixing, recount,
       guide, tests.
-- [ ] PR 2: the poster and the player-page badges.
+- [ ] PR 2: the poster (`GET /t/{slug}/penghargaan/{id}/poster`, `?season=` or `?day=`) and the player-page badges.

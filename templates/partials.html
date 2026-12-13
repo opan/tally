@@ -332,7 +332,7 @@
 {{/* awarddays: dict P (page) V (dayAwardView): a mabar award's winner per play day (RFC-011) */}}
 {{define "awarddays"}}{{$P := .P}}
 {{if .V.Days}}<ul class="aw-days">{{range .V.Days}}
-  <li><span class="d">{{$P.DayMonth .Day}}</span><strong>{{if .Names}}{{.Names}}{{else}}<span class="muted">{{$P.T "award.nobody"}}</span>{{end}}</strong><span class="aw-val">{{.Value}}</span></li>
+  <li><span class="d">{{$P.DayMonth .Day}}</span><strong>{{if .Names}}{{.Names}}{{else}}<span class="muted">{{$P.T "award.nobody"}}</span>{{end}}</strong><span class="aw-val">{{.Value}}{{with .Poster}} <a class="aw-poster" href="{{.}}" title="{{$P.T "poll.poster_open"}}" aria-label="{{$P.T "poll.poster_open"}}">{{template "awardicon"}}</a>{{end}}</span></li>
 {{end}}</ul>{{else}}<p class="aw-empty">{{$P.T "award.no_days"}}</p>{{end}}
 {{end}}
 

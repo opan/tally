@@ -41,6 +41,7 @@ type playerVM struct {
 	Partners  []pairStat
 	Opponents []pairStat
 	Awards    []Award         // extras
+	Badges    []awardBadge    // RFC-011: Penghargaan won this season
 	Scores    int             // plays entered as points only (no match details)
 	Payments  []playerPayment // Iuran in this season, newest play day first (RFC-004)
 	PaySum    PaySummary      // Fee unset: days' fees differ
@@ -159,6 +160,10 @@ func (a *App) playerPage(w http.ResponseWriter, r *http.Request, vm playerVM) {
 	}
 	if vm.Awards, err = a.store.PlayerAwards(ctx, vm.Period.ID, player.ID); err != nil {
 		internalError(w, "player awards", err)
+		return
+	}
+	if vm.Badges, err = a.playerAwardBadges(r, tc, vm.Period, player.ID, !vm.Admin); err != nil {
+		internalError(w, "player award badges", err)
 		return
 	}
 	rounds, err := a.store.RoundsForPeriod(ctx, vm.Period.ID) // newest first

@@ -982,5 +982,8 @@
   "err.award_scope": "Pick a season or play day of this leaderboard.",
   "err.award_metric": "That measure doesn't fit this leaderboard or choice. Days present and most points in one day are for season awards only.",
   "err.award_min": "Minimum plays must be between 0 and 99.",
-  "err.award_tiebreak": "That tie-break doesn't fit: pick one other than the measure, and for pairs pick plays or points together."
+  "err.award_tiebreak": "That tie-break doesn't fit: pick one other than the measure, and for pairs pick plays or points together.",
+  "award.poster_day": "Play day %s",
+  "award.badge_days": "%d play days",
+  "award.badge_with": "with %s"
 }

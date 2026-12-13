@@ -33,14 +33,16 @@ type awardView struct {
 	Notes  []string // which tie-break decided a place
 	Empty  bool     // nobody qualifies (yet)
 	Fixed  bool
+	Poster string // the winner poster, once fixed (award page only)
 }
 
 // dayWinner is a mabar award's winner on one play day.
 type dayWinner struct {
-	Day   time.Time
-	Names string
-	Value string
-	Fixed bool
+	Day    time.Time
+	Names  string
+	Value  string
+	Fixed  bool
+	Poster string // the winner poster, once fixed
 }
 
 // dayAwardView is a mabar award with its play days, newest first.
@@ -234,6 +236,9 @@ func buildDayAward(r *http.Request, tc tallyCtx, a *SeasonAward, res *SeasonAwar
 			break
 		}
 		dw := dayWinner{Day: rd.On, Fixed: dr.FixedAt != nil}
+		if dw.Fixed && len(dr.Entries) > 0 {
+			dw.Poster = v.Path + "/poster?day=" + rd.ID
+		}
 		var names []string
 		for _, e := range dr.Entries {
 			if e.Place == 1 {
@@ -460,6 +465,9 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 		} else if aw.Covers(p) {
 			vm.View = buildAwardView(r, tc, aw, res.Season[aw.ID], res.Names, labels)
 			vm.CanRecount = vm.View.Fixed
+			if vm.View.Fixed && !vm.View.Empty {
+				vm.View.Poster = withQuery(vm.View.Path+"/poster", "season="+p.ID)
+			}
 		}
 		vm.CanRecount = vm.CanRecount && tc.IsAdmin() && !p.Archived()
 	}

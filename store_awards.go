@@ -569,3 +569,48 @@ func loadAwardData(ctx context.Context, q querier, board *Leaderboard, p *Period
 	}
 	return d, nil
 }
+
+// AwardWin is a fixed first place of one player in a season: Partner is
+// the other half's name for pair awards.
+type AwardWin struct {
+	AwardID string
+	Entry   AwardEntry
+	Partner string
+}
+
+// PlayerAwardWins lists the stored first places (joint ones too) of a player
+// in a season, season results first, then play days newest first.
+func (s *Store) PlayerAwardWins(ctx context.Context, tallyID, periodID, playerID string) ([]AwardWin, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT pl.award_id, pl.participant_id, coalesce(pl.partner_id::text, ''), pl.keys, pl.day,
+		        coalesce(CASE WHEN pl.participant_id = $3 THEN pp.display_name ELSE p1.display_name END, '')
+		 FROM award_places pl
+		 JOIN award_results r ON r.award_id = pl.award_id AND r.target = pl.target
+		 JOIN awards a ON a.id = pl.award_id
+		 JOIN participants p1 ON p1.id = pl.participant_id
+		 LEFT JOIN participants pp ON pp.id = pl.partner_id
+		 LEFT JOIN rounds rd ON rd.id = r.round_id
+		 WHERE a.tally_id = $1 AND r.period_id = $2 AND pl.place = 1
+		   AND (pl.participant_id = $3 OR pl.partner_id = $3)
+		 ORDER BY rd.played_on DESC NULLS FIRST, pl.award_id`, tallyID, periodID, playerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AwardWin
+	for rows.Next() {
+		w := AwardWin{Entry: AwardEntry{Place: 1}}
+		var day *time.Time
+		if err := rows.Scan(&w.AwardID, &w.Entry.PlayerID, &w.Entry.PartnerID, &w.Entry.Keys, &day, &w.Partner); err != nil {
+			return nil, err
+		}
+		if w.Entry.PartnerID == "" {
+			w.Partner = ""
+		}
+		if day != nil {
+			w.Entry.Day = *day
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}

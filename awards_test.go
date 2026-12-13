@@ -256,8 +256,16 @@ func TestSeasonAwards(t *testing.T) {
 	}
 	winsID := strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/penghargaan/")
 	king := url.Values{"name": {"Raja mabar"}, "scope": {"day"}, "metric": {"wins"}, "dir": {"most"}, "tb1": {"-plays"}}
-	if w := do(owner, "POST", app.handleCreateSeasonAward, king, nil, ""); w.Code != http.StatusSeeOther {
+	w = do(owner, "POST", app.handleCreateSeasonAward, king, nil, "")
+	if w.Code != http.StatusSeeOther {
 		t.Fatalf("create day award: %d", w.Code)
+	}
+	kingID := strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/penghargaan/")
+	poster := func(aid, query string) *httptest.ResponseRecorder {
+		return do(nil, "GET", app.handleSeasonAwardPoster, nil, map[string]string{"aid": aid}, query)
+	}
+	player := func(name string) string {
+		return do(nil, "GET", app.handlePlayer, nil, map[string]string{"pid": id[name]}, "?season="+period.ID).Body.String()
 	}
 
 	// Live season award; the play day is over, so its winner gets fixed on the first load.
@@ -283,6 +291,28 @@ func TestSeasonAwards(t *testing.T) {
 		t.Errorf("the season page should link to Penghargaan")
 	}
 
+	// Posters only once fixed: the play day's is, the running season's isn't.
+	if w := poster(winsID, "?season="+period.ID); w.Code != http.StatusNotFound {
+		t.Errorf("poster of a live season award: %d", w.Code)
+	}
+	if w := poster(kingID, ""); w.Code != http.StatusNotFound {
+		t.Errorf("mabar poster without a play day: %d", w.Code)
+	}
+	if w := poster(kingID, "?day="+roundID); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Raja mabar") ||
+		!strings.Contains(w.Body.String(), `<span class="pw-name">Si Lob</span>`) || !strings.Contains(w.Body.String(), "club-raja-mabar-musim-1-") {
+		t.Errorf("mabar poster: %d", w.Code)
+	}
+	if !strings.Contains(menu(nil), "/penghargaan/"+kingID+"/poster?day="+roundID) {
+		t.Errorf("a fixed play day should link to its poster")
+	}
+	// The player page shows fixed wins only.
+	if p := player("Si Lob"); !strings.Contains(p, "playerbadges") || !strings.Contains(p, "Raja mabar") || !strings.Contains(p, "1 mabar") || strings.Contains(p, "Paling banyak menang") {
+		t.Errorf("Si Lob's page should show Raja mabar (fixed) but not the live season award")
+	}
+	if p := player("Bahlul"); strings.Contains(p, "playerbadges") {
+		t.Errorf("Bahlul won nothing")
+	}
+
 	// The season ends: the first load fixes the season award.
 	if _, err := s.pool.Exec(ctx, `UPDATE periods SET ends_on = $2 WHERE id = $1`, period.ID, today().AddDate(0, 0, -1)); err != nil {
 		t.Fatal(err)
@@ -295,6 +325,16 @@ func TestSeasonAwards(t *testing.T) {
 	}
 	if n := count(`SELECT count(*) FROM audit_log WHERE entity = 'award' AND action = 'fix'`); n != 2 {
 		t.Errorf("fixes in the audit log = %d, want 2 (play day, season)", n)
+	}
+	if w := poster(winsID, "?season="+period.ID); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Paling banyak menang") ||
+		!strings.Contains(w.Body.String(), "2 menang") || !strings.Contains(w.Body.String(), "pw-runners") {
+		t.Errorf("season poster: %d", w.Code)
+	}
+	if a := do(nil, "GET", app.handleSeasonAward, nil, map[string]string{"aid": winsID}, "?season="+period.ID).Body.String(); !strings.Contains(a, "/poster?season="+period.ID) {
+		t.Errorf("a fixed season award should link to its poster")
+	}
+	if p := player("Si Lob"); !strings.Contains(p, "Paling banyak menang") || !strings.Contains(p, "2 menang") {
+		t.Errorf("Si Lob's page should show the fixed season award")
 	}
 
 	// A late score doesn't change fixed winners, until an admin recounts.
