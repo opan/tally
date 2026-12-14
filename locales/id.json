@@ -219,6 +219,7 @@
   "match.edit_title": "Ubah pertandingan",
   "period.scored_note": "Musim ini sudah punya pertandingan. Format skor tidak bisa diubah; perubahan bonus menang akan menghitung ulang semua poin.",
   "ok.round_saved": "Kehadiran disimpan.",
+  "ok.round_kind_saved": "Jenis hari disimpan.",
   "ok.match_saved": "Pertandingan disimpan.",
   "ok.match_deleted": "Pertandingan dihapus.",
   "ok.match_cancelled": "Pertandingan dibatalkan.",

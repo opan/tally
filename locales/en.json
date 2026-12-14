@@ -219,6 +219,7 @@
   "match.edit_title": "Edit match",
   "period.scored_note": "This season has matches. The score format can't change; changing the win bonus recalculates every match's points.",
   "ok.round_saved": "Attendance saved.",
+  "ok.round_kind_saved": "Day type saved.",
   "ok.match_saved": "Match saved.",
   "ok.match_deleted": "Match deleted.",
   "ok.match_cancelled": "Match cancelled.",

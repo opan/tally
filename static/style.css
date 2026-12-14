@@ -906,5 +906,8 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .awbadges .small { display: block; }
 
 /* RFC-012: the award form's day types, as checkboxes */
+.kindform { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.kindform label { font-weight: 600; font-size: .92rem; }
+.kindform select { width: auto; }
 .kindchecks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .kindchecks legend { font-weight: 600; font-size: .92rem; margin-bottom: 6px; padding: 0; }

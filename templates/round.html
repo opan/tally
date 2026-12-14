@@ -9,6 +9,11 @@
   </div>
   <a class="btn small" href="/t/{{$t.Slug}}/play#mulai">{{.T "round.new_day"}}</a>
 </div>
+<form method="post" action="/t/{{$t.Slug}}/rounds/{{$d.Round.ID}}/kind" class="kindform">
+  <label for="daykind">{{.T "play.kind"}}</label>
+  <select id="daykind" name="kind">{{range dayKinds}}<option value="{{.}}"{{if eq . $d.Round.Kind}} selected{{end}}>{{$.T (print "day.kind." .)}}</option>{{end}}</select>
+  <button type="submit" class="btn small">{{.T "common.save"}}</button>
+</form>
 
 {{if $d.Counter}}
 <section class="card" id="awards">
@@ -159,12 +164,8 @@
 {{if or (not $d.Tabs) (eq $d.DayTab "match")}}
 <section class="card">
   <details {{if not $d.PresentN}}open{{end}}>
-    <summary class="cardhead summaryhead"><h2>{{if $d.Counter}}{{.T "play.present"}}{{else}}{{.T "round.setup"}}{{end}}</h2><span class="muted small">{{.T "round.present_n" $d.PresentN}}{{if not $d.Counter}} &middot; {{.T "round.courts_n" $d.Round.Courts}}{{end}}{{if ne $d.Round.Kind "mabar"}} &middot; {{.T (print "day.kind." $d.Round.Kind)}}{{end}}</span></summary>
+    <summary class="cardhead summaryhead"><h2>{{if $d.Counter}}{{.T "play.present"}}{{else}}{{.T "round.setup"}}{{end}}</h2><span class="muted small">{{.T "round.present_n" $d.PresentN}}{{if not $d.Counter}} &middot; {{.T "round.courts_n" $d.Round.Courts}}{{end}}</span></summary>
     <form method="post" action="/t/{{$t.Slug}}/rounds/{{$d.Round.ID}}/setup" class="stack">
-      <label>{{.T "play.kind"}}
-        <select name="kind">{{range dayKinds}}<option value="{{.}}"{{if eq . $d.Round.Kind}} selected{{end}}>{{$.T (print "day.kind." .)}}</option>{{end}}</select>
-        <span class="hint muted">{{.T "play.kind_help"}}</span>
-      </label>
       <label {{if $d.Counter}}hidden{{end}}>{{.T "play.courts"}}
         <select name="courts">{{range $n := 3}}<option value="{{add1 $n}}" {{if eq (add1 $n) $d.Round.Courts}}selected{{end}}>{{add1 $n}}</option>{{end}}</select>
       </label>

@@ -594,9 +594,11 @@ func TestDayKinds(t *testing.T) {
 	}
 
 	// The mabar day turns out to be a sparing: its fixed winner goes.
-	setup := url.Values{"courts": {"1"}, "kind": {"sparing"}}
-	if w := do("POST", app.handleRoundSetup, setup, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusSeeOther {
-		t.Fatalf("setup: %d", w.Code)
+	if p := do("GET", app.handleRound, nil, map[string]string{"rid": mabarID}, "?tab=poin").Body.String(); !strings.Contains(p, `/rounds/`+mabarID+`/kind"`) {
+		t.Errorf("the type should be editable on the Input poin tab too")
+	}
+	if w := do("POST", app.handleRoundKind, url.Values{"kind": {"sparing"}}, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusSeeOther {
+		t.Fatalf("kind: %d", w.Code)
 	}
 	if n := count(`SELECT count(*) FROM audit_log WHERE entity = 'round' AND entity_id = $1 AND action = 'update' AND after->>'kind' = 'sparing'`, mabarID); n != 1 {
 		t.Errorf("the type change should be in the audit log, got %d", n)
@@ -607,7 +609,7 @@ func TestDayKinds(t *testing.T) {
 	if n := count(`SELECT count(*) FROM award_results WHERE award_id = $1`, king); n != 0 {
 		t.Errorf("the stored winner of a day that's now a sparing should go, %d left", n)
 	}
-	if w := do("POST", app.handleRoundSetup, url.Values{"courts": {"1"}, "kind": {"turnamen"}}, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusUnprocessableEntity {
-		t.Errorf("unknown type in setup: %d", w.Code)
+	if w := do("POST", app.handleRoundKind, url.Values{"kind": {"turnamen"}}, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("unknown type: %d", w.Code)
 	}
 }

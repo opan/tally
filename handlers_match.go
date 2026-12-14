@@ -647,17 +647,36 @@ func (a *App) handleRoundSetup(w http.ResponseWriter, r *http.Request) {
 		a.renderRound(w, r, d, nil, http.StatusUnprocessableEntity)
 		return
 	}
+	if err := a.store.UpdateRoundSetup(r.Context(), tc.Tally.ID, u.ID, d.round, courts, r.Form["present"]); err != nil {
+		internalError(w, "update round", err)
+		return
+	}
+	redirectOK(w, r, roundPath(tc.Tally, d.round.ID), "round_saved")
+}
+
+// handleRoundKind changes a play day's type (RFC-012), from the day's header,
+// so it can be fixed on any open day, past ones included.
+func (a *App) handleRoundKind(w http.ResponseWriter, r *http.Request) {
+	tc, u, ok := a.adminTally(w, r, "play")
+	if !ok {
+		return
+	}
+	limitBody(w, r, maxFormBytes)
+	d, ok := a.editableRound(w, r, tc, r.PathValue("rid"))
+	if !ok {
+		return
+	}
 	kind, okK := readDayKind(r.FormValue("kind"))
 	if !okK {
 		d.tc.Err = tr(r, "err.day_kind")
 		a.renderRound(w, r, d, nil, http.StatusUnprocessableEntity)
 		return
 	}
-	if err := a.store.UpdateRoundSetup(r.Context(), tc.Tally.ID, u.ID, d.round, courts, kind, r.Form["present"]); err != nil {
-		internalError(w, "update round", err)
+	if err := a.store.UpdateRoundKind(r.Context(), tc.Tally.ID, u.ID, d.round, kind); err != nil {
+		internalError(w, "update round kind", err)
 		return
 	}
-	redirectOK(w, r, roundPath(tc.Tally, d.round.ID), "round_saved")
+	redirectOK(w, r, roundPath(tc.Tally, d.round.ID), "round_kind_saved")
 }
 
 func (a *App) handleShuffle(w http.ResponseWriter, r *http.Request) {

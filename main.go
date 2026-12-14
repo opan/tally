@@ -148,6 +148,7 @@ func main() {
 	mux.HandleFunc("POST /t/{slug}/rounds", app.handleCreateRound)
 	mux.HandleFunc("GET /t/{slug}/rounds/{rid}", app.handleRound)
 	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/setup", app.handleRoundSetup)
+	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/kind", app.handleRoundKind)
 	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/shuffle", app.handleShuffle)
 	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/matches", app.handleAddMatch)
 	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/awards", app.handleAddAwards)

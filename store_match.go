@@ -205,21 +205,36 @@ func (s *Store) CreateRoundKind(ctx context.Context, tallyID, actorID, periodID 
 	return id, err
 }
 
-func (s *Store) UpdateRoundSetup(ctx context.Context, tallyID, actorID string, r *Round, courts int, kind string, present []string) error {
+func (s *Store) UpdateRoundSetup(ctx context.Context, tallyID, actorID string, r *Round, courts int, present []string) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		before, err := s.attendance(ctx, tx, r.ID)
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE rounds SET courts = $2, kind = $3 WHERE id = $1`, r.ID, courts, kind); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE rounds SET courts = $2 WHERE id = $1`, r.ID, courts); err != nil {
 			return err
 		}
 		if err := setAttendance(ctx, tx, tallyID, r.ID, present); err != nil {
 			return err
 		}
 		return audit(ctx, tx, tallyID, actorID, "update", "round", r.ID,
-			map[string]any{"courts": r.Courts, "kind": r.Kind, "present": before},
-			map[string]any{"courts": courts, "kind": kind, "present": present})
+			map[string]any{"courts": r.Courts, "present": before},
+			map[string]any{"courts": courts, "present": present})
+	})
+}
+
+// UpdateRoundKind sets a play day's type (RFC-012), e.g. marks a past day as
+// a sparing. Award results follow on their next count.
+func (s *Store) UpdateRoundKind(ctx context.Context, tallyID, actorID string, r *Round, kind string) error {
+	if kind == r.Kind {
+		return nil
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE rounds SET kind = $2 WHERE id = $1`, r.ID, kind); err != nil {
+			return err
+		}
+		return audit(ctx, tx, tallyID, actorID, "update", "round", r.ID,
+			map[string]any{"kind": r.Kind}, map[string]any{"kind": kind})
 	})
 }
 
