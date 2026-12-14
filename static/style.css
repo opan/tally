@@ -906,8 +906,15 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .awbadges .small { display: block; }
 
 /* RFC-012: the award form's day types, as checkboxes */
-.kindform { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
-.kindform label { font-weight: 600; font-size: .92rem; }
-.kindform select { width: auto; }
+.kindform { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--gold-fill); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 16px; }
+.kindform > div:first-child { display: flex; flex-direction: column; gap: 2px; flex: 1 1 180px; }
+.kindseg { display: flex; }
+.kindseg button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--card-2); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.kindseg button:first-child { border-radius: 8px 0 0 8px; }
+.kindseg button:last-child { border-radius: 0 8px 8px 0; }
+.kindseg button + button { border-left: 0; }
+.kindseg button[aria-pressed="true"] { background: var(--gold-fill); border-color: var(--gold-fill); color: var(--gold-ink); }
+.kindseg button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
 .kindchecks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .kindchecks legend { font-weight: 600; font-size: .92rem; margin-bottom: 6px; padding: 0; }

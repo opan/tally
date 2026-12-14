@@ -990,6 +990,7 @@
   "day.kind.mabar": "Mabar",
   "day.kind.sparing": "Sparring",
   "play.kind": "Type",
+  "round.kind_title": "Day type",
   "play.kind_help": "Points count on every type. Awards choose which types of day they count.",
   "err.day_kind": "Choose the type of day: Mabar or Sparring.",
   "award.f_kinds": "Days counted",

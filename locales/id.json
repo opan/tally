@@ -990,6 +990,7 @@
   "day.kind.mabar": "Mabar",
   "day.kind.sparing": "Sparing",
   "play.kind": "Jenis",
+  "round.kind_title": "Jenis hari",
   "play.kind_help": "Poin dihitung di semua jenis. Penghargaan memilih jenis hari yang dihitung.",
   "err.day_kind": "Pilih jenis hari: Mabar atau Sparing.",
   "award.f_kinds": "Hari yang dihitung",
