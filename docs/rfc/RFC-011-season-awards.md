@@ -261,4 +261,4 @@ CREATE TABLE IF NOT EXISTS award_places (
 - [x] PR 1 (#51, reworked): awards table, counting and measures, the menu page, form with
       examples and preview, award page, Ringkasan card, season page link, fixing, recount,
       guide, tests.
-- [ ] PR 2: the poster (`GET /t/{slug}/penghargaan/{id}/poster`, `?season=` or `?day=`) and the player-page badges.
+- [x] PR 2 (#54): the poster (`GET /t/{slug}/penghargaan/{id}/poster`, `?season=` or `?day=`) and the player-page badges.
