@@ -40,6 +40,12 @@
     </select>
     <span class="hint muted">{{.T "award.f_every_day_help"}}</span>
   </label>
+  <fieldset class="kindchecks">
+    <legend>{{.T "award.f_kinds"}}</legend>
+    <input type="hidden" name="day_kinds" value="">
+    {{range $d.DayKinds}}<label class="choice"><input type="checkbox" name="day_kinds" value="{{.Value}}"{{if .Checked}} checked{{end}}><span>{{.Label}}</span></label>{{end}}
+  </fieldset>
+  <p class="muted small">{{.T "award.f_kinds_help"}}</p>
   <div class="row2">
     <label>{{.T "award.f_metric"}}
       <select name="metric">{{range $d.Metrics}}<option value="{{.Value}}"{{if eq .Value $a.Metric}} selected{{end}}>{{.Label}}</option>{{end}}</select>

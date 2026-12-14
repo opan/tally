@@ -45,6 +45,7 @@ var pageExtras = map[string][]string{
 }
 
 var templateFuncs = template.FuncMap{
+	"dayKinds": func() []string { return dayKinds },
 	// formToken is a fresh one-time token for forms guarded by submitGuard.
 	"formToken": newToken,
 	"add1":      func(i int) int { return i + 1 },

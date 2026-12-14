@@ -219,6 +219,7 @@
   "match.edit_title": "Ubah pertandingan",
   "period.scored_note": "Musim ini sudah punya pertandingan. Format skor tidak bisa diubah; perubahan bonus menang akan menghitung ulang semua poin.",
   "ok.round_saved": "Kehadiran disimpan.",
+  "ok.round_kind_saved": "Jenis hari disimpan.",
   "ok.match_saved": "Pertandingan disimpan.",
   "ok.match_deleted": "Pertandingan dihapus.",
   "ok.match_cancelled": "Pertandingan dibatalkan.",
@@ -985,5 +986,16 @@
   "err.award_tiebreak": "Urutan kalau seri tidak cocok: pilih yang berbeda dari yang dihitung, dan untuk pasangan pilih main atau poin bersama.",
   "award.poster_day": "Mabar %s",
   "award.badge_days": "%d mabar",
-  "award.badge_with": "bersama %s"
+  "award.badge_with": "bersama %s",
+  "day.kind.mabar": "Mabar",
+  "day.kind.sparing": "Sparing",
+  "play.kind": "Jenis",
+  "round.kind_title": "Jenis hari",
+  "play.kind_help": "Poin dihitung di semua jenis. Penghargaan memilih jenis hari yang dihitung.",
+  "err.day_kind": "Pilih jenis hari: Mabar atau Sparing.",
+  "award.f_kinds": "Hari yang dihitung",
+  "award.f_kinds_help": "Main di jenis hari lain tidak dihitung untuk penghargaan ini. Satu mabar yang dipilih selalu dihitung.",
+  "award.rule_kinds": "hari: %s",
+  "award.and": " dan ",
+  "err.award_day_kinds": "Pilih minimal satu jenis hari yang dihitung."
 }

@@ -4,11 +4,20 @@
 {{$t := .Data.Tally}}{{$d := .Data}}
 <div class="roundhead">
   <div>
-    <h2>{{.T "round.label" $d.Round.WeekLabel}} &middot; {{.Date $d.Round.PlayedOn}}</h2>
+    <h2>{{.T "round.label" $d.Round.WeekLabel}} &middot; {{.Date $d.Round.PlayedOn}}{{template "daykind" (dict "P" $ "K" $d.Round.Kind)}}</h2>
     <p class="muted small">{{$d.Period.Name}} &middot; {{.Rule $d.Period.Scoring}}</p>
   </div>
   <a class="btn small" href="/t/{{$t.Slug}}/play#mulai">{{.T "round.new_day"}}</a>
 </div>
+<form method="post" action="/t/{{$t.Slug}}/rounds/{{$d.Round.ID}}/kind" class="kindform">
+  <div>
+    <strong>{{.T "round.kind_title"}}</strong>
+    <span class="muted small">{{.T "play.kind_help"}}</span>
+  </div>
+  <div class="kindseg" role="group" aria-label="{{.T "round.kind_title"}}">{{range dayKinds}}
+    <button type="submit" name="kind" value="{{.}}" aria-pressed="{{if eq . $d.Round.Kind}}true{{else}}false{{end}}">{{$.T (print "day.kind." .)}}</button>{{end}}
+  </div>
+</form>
 
 {{if $d.Counter}}
 <section class="card" id="awards">

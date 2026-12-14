@@ -83,6 +83,10 @@
     picking a date that already has one opens it. There's no need to tick who's here: players with points
     count as present.</p>
   {{template "gimg" (dict "P" $P "N" "start-day" "Alt" "The Start a play day form: the date and its season")}}
+  <p>Also choose its <strong>type</strong>: <em>Mabar</em> (a regular play day) or <em>Sparring</em>. Points count
+    the same on every type; the type only matters for awards, which choose which types of day they count.
+    Sparring days are marked <em>Sparring</em> in the lists of play days. You can change the type at any time, past days
+    included: open the play day, and tap <em>Mabar</em> or <em>Sparring</em> in the <em>Day type</em> box under its title.</p>
   <p>Play days are named by the week of the month, like on the spreadsheet: days 1–7 are <em>Week 1</em>,
     8–14 <em>Week 2</em>, 15–21 <em>Week 3</em>, 22–28 <em>Week 4</em>, 29–31 <em>Week 5</em>. When a week
     has two or more play days, they get letters: <em>Week 4A</em>, <em>Week 4B</em>.</p>
@@ -317,7 +321,8 @@
     (<em>Every season</em> and <em>Every play day</em> carry on to the next ones), what it counts (wins, losses, plays,
     days present, points, win rate, average points, most points in one day, winning streak, or wins together for
     doubles pairs), most or least, the minimum plays, and the tie-breaks. <strong>Preview</strong> shows who would win
-    with the data now before you save.</p>
+    with the data now before you save. <strong>Days counted</strong> picks the types of day: usually Mabar only, so
+    sparring days don't count.</p>
   {{template "gimg" (dict "P" $P "N" "penghargaan-buat" "Alt" "New award: for a season or a play day, what it counts, minimum plays and tie-breaks")}}
   <p>Wins come from matches. A play entered as points only counts as a win when it has the full score: 42 for a
     standard badminton season (the target plus the win bonus), and a loss below that. When players are level, the

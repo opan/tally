@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -99,6 +100,18 @@ func tbLabel(r *http.Request, t TieBreak) string {
 }
 
 // awardRule spells the rule out: "Menang, paling banyak · kalau seri: ...".
+// dayKindList names day types: "Mabar dan Sparing".
+func dayKindList(r *http.Request, kinds []string) string {
+	var ls []string
+	for _, k := range kinds {
+		ls = append(ls, tr(r, "day.kind."+k))
+	}
+	if len(ls) < 2 {
+		return strings.Join(ls, "")
+	}
+	return strings.Join(ls[:len(ls)-1], ", ") + tr(r, "award.and") + ls[len(ls)-1]
+}
+
 func awardRule(r *http.Request, a *SeasonAward) string {
 	dir := "award.most"
 	if !a.Most {
@@ -107,6 +120,9 @@ func awardRule(r *http.Request, a *SeasonAward) string {
 	parts := []string{tr(r, "award.m."+a.Metric) + ", " + tr(r, dir)}
 	if a.MinPlays > 0 {
 		parts = append(parts, tr(r, "award.rule_min", a.MinPlays))
+	}
+	if a.RoundID == "" && !slices.Equal(a.DayKinds, []string{DayMabar}) && len(a.DayKinds) > 0 {
+		parts = append(parts, tr(r, "award.rule_kinds", dayKindList(r, a.DayKinds)))
 	}
 	if len(a.TieBreaks) > 0 {
 		var tbs []string
@@ -549,6 +565,12 @@ type awardExampleView struct {
 	Href string
 }
 
+// dayKindOption is a day type's checkbox on the award form (RFC-012).
+type dayKindOption struct {
+	Value, Label string
+	Checked      bool
+}
+
 type awardFormVM struct {
 	tallyCtx
 	Award     SeasonAward
@@ -559,7 +581,8 @@ type awardFormVM struct {
 	Metrics   []awardOption
 	TieBreaks []awardOption
 	TB        [2]string // the chosen tie-breaks, "+plays" etc.
-	Periods   []Period  // the board's seasons that aren't archived
+	DayKinds  []dayKindOption
+	Periods   []Period // the board's seasons that aren't archived
 	Rounds    []awardOption
 	Season    *Period // the season the preview counts
 	Preview   *awardView
@@ -608,6 +631,13 @@ func (a *App) renderAwardForm(w http.ResponseWriter, r *http.Request, tc tallyCt
 			vm.TB[i] = t.String()
 		}
 	}
+	for _, k := range dayKinds {
+		checked := aw.countsKind(k)
+		if aw.DayKinds != nil { // what was sent, even none
+			checked = slices.Contains(aw.DayKinds, k)
+		}
+		vm.DayKinds = append(vm.DayKinds, dayKindOption{k, tr(r, "day.kind."+k), checked})
+	}
 	if editing {
 		vm.Action = tallyPath(tc.Tally, "/penghargaan/"+aw.ID+"/edit")
 		vm.Cancel = tallyPath(tc.Tally, "/penghargaan/"+aw.ID)
@@ -650,7 +680,11 @@ func (a *App) renderAwardForm(w http.ResponseWriter, r *http.Request, tc tallyCt
 		}
 		lang := requestLang(r)
 		for _, rd := range rounds {
-			vm.Rounds = append(vm.Rounds, awardOption{rd.ID, tr(r, "award.one_day", dayMonth(lang, rd.On))})
+			label := tr(r, "award.one_day", dayMonth(lang, rd.On))
+			if rd.Kind != DayMabar {
+				label += " · " + tr(r, "day.kind."+rd.Kind)
+			}
+			vm.Rounds = append(vm.Rounds, awardOption{rd.ID, label})
 		}
 		if aw.RoundID != "" && !hasOption(vm.Rounds, aw.RoundID) {
 			if rd, err := a.store.RoundByID(ctx, tc.Tally.ID, aw.RoundID); err == nil {
@@ -708,6 +742,16 @@ func parseAwardForm(r *http.Request, tc tallyCtx) SeasonAward {
 		PeriodID: r.PostFormValue("period"), RoundID: r.PostFormValue("round"), Metric: r.PostFormValue("metric"),
 		Most: r.PostFormValue("dir") != "least"}
 	aw.MinPlays, _ = strconv.Atoi(strings.TrimSpace(r.PostFormValue("min_plays")))
+	// The form always sends day_kinds (a hidden empty one too), so none
+	// ticked is an error; a request without it gets the default.
+	if vals, sent := r.PostForm["day_kinds"]; sent {
+		aw.DayKinds = []string{}
+		for _, v := range vals {
+			if v != "" {
+				aw.DayKinds = append(aw.DayKinds, v)
+			}
+		}
+	}
 	for _, f := range []string{"tb1", "tb2"} {
 		if t, ok := parseTieBreak(r.PostFormValue(f)); ok {
 			aw.TieBreaks = append(aw.TieBreaks, t)

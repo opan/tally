@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,13 +18,13 @@ var ErrSeasonNotEnded = errors.New("season has not ended")
 var errAwardTarget = errors.New("award season or play day not on this board")
 
 const awardCols = `id, tally_id, leaderboard_id, name, scope, coalesce(period_id::text, ''), coalesce(round_id::text, ''),
-	metric, most, min_plays, tiebreaks, created_at`
+	metric, most, min_plays, tiebreaks, day_kinds, created_at`
 
 func scanAward(row pgx.Row) (*SeasonAward, error) {
 	var a SeasonAward
 	var tbs []string
 	if err := row.Scan(&a.ID, &a.TallyID, &a.LeaderboardID, &a.Name, &a.Scope, &a.PeriodID, &a.RoundID,
-		&a.Metric, &a.Most, &a.MinPlays, &tbs, &a.CreatedAt); err != nil {
+		&a.Metric, &a.Most, &a.MinPlays, &tbs, &a.DayKinds, &a.CreatedAt); err != nil {
 		return nil, err
 	}
 	for _, s := range tbs {
@@ -45,7 +46,7 @@ func tieBreakStrings(tbs []TieBreak) []string {
 // awardSnapshot is an award as the audit log stores it.
 func awardSnapshot(a *SeasonAward) map[string]any {
 	return map[string]any{"name": a.Name, "scope": a.Scope, "period_id": a.PeriodID, "round_id": a.RoundID,
-		"metric": a.Metric, "most": a.Most, "min_plays": a.MinPlays, "tiebreaks": tieBreakStrings(a.TieBreaks)}
+		"metric": a.Metric, "most": a.Most, "min_plays": a.MinPlays, "tiebreaks": tieBreakStrings(a.TieBreaks), "day_kinds": a.DayKinds}
 }
 
 // ListSeasonAwards lists a leaderboard's awards, oldest first.
@@ -103,10 +104,10 @@ func (s *Store) CreateSeasonAward(ctx context.Context, actorID string, a *Season
 			return err
 		}
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO awards (tally_id, leaderboard_id, name, scope, period_id, round_id, metric, most, min_plays, tiebreaks)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, created_at`,
+			`INSERT INTO awards (tally_id, leaderboard_id, name, scope, period_id, round_id, metric, most, min_plays, tiebreaks, day_kinds)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, created_at`,
 			a.TallyID, a.LeaderboardID, a.Name, a.Scope, nullID(a.PeriodID), nullID(a.RoundID), a.Metric, a.Most, a.MinPlays,
-			tieBreakStrings(a.TieBreaks)).Scan(&a.ID, &a.CreatedAt); err != nil {
+			tieBreakStrings(a.TieBreaks), a.DayKinds).Scan(&a.ID, &a.CreatedAt); err != nil {
 			return err
 		}
 		return audit(ctx, tx, a.TallyID, actorID, "create", "award", a.ID, nil, awardSnapshot(a))
@@ -125,9 +126,9 @@ func (s *Store) UpdateSeasonAward(ctx context.Context, actorID string, a *Season
 			return err
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE awards SET name = $2, scope = $3, period_id = $4, round_id = $5, metric = $6, most = $7, min_plays = $8, tiebreaks = $9
-			 WHERE id = $1`,
-			a.ID, a.Name, a.Scope, nullID(a.PeriodID), nullID(a.RoundID), a.Metric, a.Most, a.MinPlays, tieBreakStrings(a.TieBreaks)); err != nil {
+			`UPDATE awards SET name = $2, scope = $3, period_id = $4, round_id = $5, metric = $6, most = $7, min_plays = $8, tiebreaks = $9,
+			 day_kinds = $10 WHERE id = $1`,
+			a.ID, a.Name, a.Scope, nullID(a.PeriodID), nullID(a.RoundID), a.Metric, a.Most, a.MinPlays, tieBreakStrings(a.TieBreaks), a.DayKinds); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM award_results WHERE award_id = $1`, a.ID); err != nil {
@@ -160,8 +161,9 @@ func seasonEnded(p *Period) bool {
 
 // AwardRound is a play day of the season with something recorded.
 type AwardRound struct {
-	ID string
-	On time.Time
+	ID   string
+	On   time.Time
+	Kind string // day type (RFC-012)
 }
 
 // over: a play day's winners are fixed the day after.
@@ -205,7 +207,9 @@ func awardTargets(p *Period, rounds []AwardRound, awards []SeasonAward) []awardT
 			continue
 		}
 		for _, r := range rounds {
-			if a.RoundID == "" || a.RoundID == r.ID {
+			// One chosen play day counts whatever its type; every play day
+			// means those of the award's types.
+			if a.RoundID == r.ID || (a.RoundID == "" && a.countsKind(r.Kind)) {
 				out = append(out, awardTarget{Award: a, ID: r.ID, Round: r.ID, Over: r.over()})
 			}
 		}
@@ -216,7 +220,7 @@ func awardTargets(p *Period, rounds []AwardRound, awards []SeasonAward) []awardT
 // awardRounds lists a season's play days with a play, points or attendance.
 func awardRounds(ctx context.Context, q querier, periodID string) ([]AwardRound, error) {
 	rows, err := q.Query(ctx,
-		`SELECT r.id, r.played_on FROM rounds r WHERE r.period_id = $1 AND (
+		`SELECT r.id, r.played_on, r.kind FROM rounds r WHERE r.period_id = $1 AND (
 		   EXISTS (SELECT 1 FROM point_awards pa WHERE pa.round_id = r.id)
 		   OR EXISTS (SELECT 1 FROM round_attendance ra WHERE ra.round_id = r.id)
 		   OR EXISTS (SELECT 1 FROM matches m WHERE m.round_id = r.id AND m.status = 'done'))
@@ -226,7 +230,7 @@ func awardRounds(ctx context.Context, q querier, periodID string) ([]AwardRound,
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (AwardRound, error) {
 		var r AwardRound
-		err := row.Scan(&r.ID, &r.On)
+		err := row.Scan(&r.ID, &r.On, &r.Kind)
 		return r, err
 	})
 }
@@ -245,9 +249,6 @@ func (s *Store) SeasonAwardResults(ctx context.Context, board *Leaderboard, p *P
 		return nil, err
 	}
 	targets := awardTargets(p, res.Rounds, awards)
-	if len(targets) == 0 {
-		return res, nil
-	}
 	ids := make([]string, len(awards))
 	for i := range awards {
 		ids[i] = awards[i].ID
@@ -255,6 +256,29 @@ func (s *Store) SeasonAwardResults(ctx context.Context, board *Leaderboard, p *P
 	fixed, err := loadAwardResults(ctx, s.pool, ids, p.ID)
 	if err != nil {
 		return nil, err
+	}
+
+	// A play day whose type the award no longer counts (RFC-012) loses its
+	// stored winner.
+	isTarget := map[string]bool{}
+	for _, t := range targets {
+		isTarget[t.key()] = true
+	}
+	for key := range fixed {
+		if isTarget[key] {
+			continue
+		}
+		aid, target, _ := strings.Cut(key, "/")
+		if target == p.ID {
+			continue // a season result stays; it isn't a target only when the award doesn't cover p
+		}
+		if _, err := s.pool.Exec(ctx, `DELETE FROM award_results WHERE award_id = $1 AND target = $2`, aid, target); err != nil {
+			return nil, err
+		}
+		delete(fixed, key)
+	}
+	if len(targets) == 0 {
+		return res, nil
 	}
 
 	var stale []awardTarget
@@ -465,19 +489,19 @@ func participantNames(ctx context.Context, q querier, tallyID string) (map[strin
 // points-only plays (a win when they reach the season's target plus win
 // bonus, else a loss), extra points, and who was present on which play day.
 func loadAwardData(ctx context.Context, q querier, board *Leaderboard, p *Period) (*seasonAwardData, error) {
-	d := &seasonAwardData{RoundDate: map[string]time.Time{}}
+	d := &seasonAwardData{RoundDate: map[string]time.Time{}, RoundKind: map[string]string{}}
 	var err error
 	if d.Names, err = participantNames(ctx, q, p.TallyID); err != nil {
 		return nil, err
 	}
 
-	rows, err := q.Query(ctx, `SELECT id, played_on FROM rounds WHERE period_id = $1`, p.ID)
+	rows, err := q.Query(ctx, `SELECT id, played_on, kind FROM rounds WHERE period_id = $1`, p.ID)
 	if err != nil {
 		return nil, err
 	}
-	var rid string
+	var rid, kind string
 	var on time.Time
-	if _, err := pgx.ForEachRow(rows, []any{&rid, &on}, func() error { d.RoundDate[rid] = on; return nil }); err != nil {
+	if _, err := pgx.ForEachRow(rows, []any{&rid, &on, &kind}, func() error { d.RoundDate[rid], d.RoundKind[rid] = on, kind; return nil }); err != nil {
 		return nil, err
 	}
 

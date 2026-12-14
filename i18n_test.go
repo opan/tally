@@ -75,6 +75,10 @@ func TestReferencedKeysExist(t *testing.T) {
 	for _, e := range awardExamples {
 		used["award.ex."+e.Key] = true
 	}
+	// Day types (daykinds.go, RFC-012).
+	for _, k := range dayKinds {
+		used["day.kind."+k] = true
+	}
 	for _, p := range presets {
 		used[p.NameKey()] = true
 		used[p.HelpKey()] = true

@@ -81,6 +81,9 @@
     satu hari main; memilih tanggal yang sudah ada akan membuka hari main itu. Kehadiran tidak perlu dicentang:
     pemain yang punya poin dianggap hadir.</p>
   {{template "gimg" (dict "P" $P "N" "start-day" "Alt" "Formulir Mulai hari main: tanggal dan musimnya")}}
+  <p>Pilih juga <strong>jenisnya</strong>: <em>Mabar</em> (biasa) atau <em>Sparing</em>. Poin dihitung sama di
+    semua jenis; bedanya hanya untuk penghargaan, yang memilih jenis hari yang dihitung. Hari sparing diberi tanda
+    <em>Sparing</em> di daftar hari main. Jenisnya bisa diubah kapan saja, juga untuk hari yang sudah lewat: buka hari mainnya, lalu ketuk <em>Mabar</em> atau <em>Sparing</em> di kotak <em>Jenis hari</em> di bawah judul.</p>
   <p>Hari main diberi nama menurut minggu dalam bulan, seperti di spreadsheet: tanggal 1–7 <em>Minggu 1</em>,
     8–14 <em>Minggu 2</em>, 15–21 <em>Minggu 3</em>, 22–28 <em>Minggu 4</em>, 29–31 <em>Minggu 5</em>. Kalau
     seminggu ada dua hari main atau lebih, diberi huruf: <em>Minggu 4A</em>, <em>Minggu 4B</em>.</p>
@@ -319,7 +322,8 @@
     otomatis ke yang berikutnya), apa yang dihitung (menang, kalah, main, hari hadir, poin, rasio menang, rata-rata
     poin, poin terbanyak dalam satu hari, menang beruntun, atau menang bersama untuk pasangan ganda), paling banyak
     atau paling sedikit, minimal main, dan urutan kalau seri. <strong>Pratinjau</strong> menampilkan siapa yang menang
-    dengan data sekarang sebelum disimpan.</p>
+    dengan data sekarang sebelum disimpan. <strong>Hari yang dihitung</strong> memilih jenis hari: biasanya Mabar
+    saja, jadi hari sparing tidak ikut dihitung.</p>
   {{template "gimg" (dict "P" $P "N" "penghargaan-buat" "Alt" "Buat penghargaan: untuk musim atau mabar, yang dihitung, minimal main, dan urutan kalau seri")}}
   <p>Kemenangan dihitung dari pertandingan. Main yang dicatat poinnya saja dihitung menang kalau poinnya penuh: 42
     untuk musim badminton biasa (target ditambah bonus menang), dan kalah kalau kurang. Kalau ada yang sama, urutan

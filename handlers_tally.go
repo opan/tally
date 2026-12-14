@@ -269,7 +269,7 @@ var okNotices = map[string]bool{
 	"season_award_saved": true, "season_award_deleted": true, "season_award_recounted": true,
 	"vote_next": true, "vote_all_done": true, "vote_saved": true, "vote_changed": true,
 	"player_saved": true, "players_saved": true, "players_imported": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
-	"round_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
+	"round_saved": true, "round_kind_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,
 }
 
 // countNotices say how many players a change touched when ?n= is set.

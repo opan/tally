@@ -34,12 +34,13 @@ type Round struct {
 	Number   int // position by date within the period, 1-based
 	PlayedOn time.Time
 	Courts   int
-	Fee      int64 // Iuran per player in whole rupiah (RFC-004); 0 = not set
-	Done     int   // scored matches, filled by RoundsForPeriod
-	Awards   int   // point awards of any kind, filled by RoundsForPeriod
-	Scores   int   // points entered without match details, filled by RoundsForPeriod
-	WeekPart int   // 1-based position among the season's play days in the same Week
-	WeekDays int   // how many play days the season has in that Week
+	Kind     string // day type (RFC-012): mabar, sparing
+	Fee      int64  // Iuran per player in whole rupiah (RFC-004); 0 = not set
+	Done     int    // scored matches, filled by RoundsForPeriod
+	Awards   int    // point awards of any kind, filled by RoundsForPeriod
+	Scores   int    // points entered without match details, filled by RoundsForPeriod
+	WeekPart int    // 1-based position among the season's play days in the same Week
+	WeekDays int    // how many play days the season has in that Week
 }
 
 // Week is the week of the month by date, like the club's sheet: days 1–7 are
@@ -114,7 +115,7 @@ const sameWeek = `r2.period_id = r.period_id
 
 // roundSelect computes the round's number from its date order in the period,
 // and its place in its week.
-const roundSelect = `SELECT r.id, r.period_id, r.played_on, r.courts, r.fee,
+const roundSelect = `SELECT r.id, r.period_id, r.played_on, r.courts, r.kind, r.fee,
 	(SELECT count(*) FROM rounds r2 WHERE r2.period_id = r.period_id AND r2.played_on <= r.played_on),
 	(SELECT count(*) FROM rounds r2 WHERE ` + sameWeek + ` AND r2.played_on <= r.played_on),
 	(SELECT count(*) FROM rounds r2 WHERE ` + sameWeek + `)
@@ -122,7 +123,7 @@ const roundSelect = `SELECT r.id, r.period_id, r.played_on, r.courts, r.fee,
 
 func scanRound(row pgx.Row) (*Round, error) {
 	r := &Round{}
-	if err := row.Scan(&r.ID, &r.PeriodID, &r.PlayedOn, &r.Courts, &r.Fee, &r.Number, &r.WeekPart, &r.WeekDays); err != nil {
+	if err := row.Scan(&r.ID, &r.PeriodID, &r.PlayedOn, &r.Courts, &r.Kind, &r.Fee, &r.Number, &r.WeekPart, &r.WeekDays); err != nil {
 		return nil, err
 	}
 	return r, nil
@@ -141,7 +142,7 @@ func (s *Store) RoundByDate(ctx context.Context, tallyID, boardID string, d time
 
 func (s *Store) RoundsForPeriod(ctx context.Context, periodID string) ([]Round, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT r.id, r.period_id, r.played_on, r.courts, r.fee,
+		`SELECT r.id, r.period_id, r.played_on, r.courts, r.kind, r.fee,
 		        row_number() OVER (ORDER BY r.played_on),
 		        (SELECT count(*) FROM matches m WHERE m.round_id = r.id AND m.status = 'done'),
 		        (SELECT count(*) FROM point_awards pa WHERE pa.round_id = r.id),
@@ -154,7 +155,7 @@ func (s *Store) RoundsForPeriod(ctx context.Context, periodID string) ([]Round, 
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Round, error) {
 		var r Round
-		err := row.Scan(&r.ID, &r.PeriodID, &r.PlayedOn, &r.Courts, &r.Fee, &r.Number, &r.Done, &r.Awards, &r.Scores, &r.WeekPart, &r.WeekDays)
+		err := row.Scan(&r.ID, &r.PeriodID, &r.PlayedOn, &r.Courts, &r.Kind, &r.Fee, &r.Number, &r.Done, &r.Awards, &r.Scores, &r.WeekPart, &r.WeekDays)
 		return r, err
 	})
 }
@@ -180,18 +181,23 @@ func setAttendance(ctx context.Context, tx pgx.Tx, tallyID, roundID string, ids 
 }
 
 func (s *Store) CreateRound(ctx context.Context, tallyID, actorID, periodID string, d time.Time, courts int, present []string) (string, error) {
+	return s.CreateRoundKind(ctx, tallyID, actorID, periodID, d, courts, DayMabar, present)
+}
+
+// CreateRoundKind is CreateRound with a day type (RFC-012).
+func (s *Store) CreateRoundKind(ctx context.Context, tallyID, actorID, periodID string, d time.Time, courts int, kind string, present []string) (string, error) {
 	var id string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO rounds (period_id, played_on, courts) VALUES ($1, $2, $3) RETURNING id`,
-			periodID, d, courts).Scan(&id); err != nil {
+			`INSERT INTO rounds (period_id, played_on, courts, kind) VALUES ($1, $2, $3, $4) RETURNING id`,
+			periodID, d, courts, kind).Scan(&id); err != nil {
 			return err
 		}
 		if err := setAttendance(ctx, tx, tallyID, id, present); err != nil {
 			return err
 		}
 		return audit(ctx, tx, tallyID, actorID, "create", "round", id, nil,
-			map[string]any{"played_on": d.Format(dateLayout), "courts": courts, "present": present})
+			map[string]any{"played_on": d.Format(dateLayout), "courts": courts, "kind": kind, "present": present})
 	})
 	if isUniqueViolation(err) {
 		return "", ErrRoundExists
@@ -214,6 +220,21 @@ func (s *Store) UpdateRoundSetup(ctx context.Context, tallyID, actorID string, r
 		return audit(ctx, tx, tallyID, actorID, "update", "round", r.ID,
 			map[string]any{"courts": r.Courts, "present": before},
 			map[string]any{"courts": courts, "present": present})
+	})
+}
+
+// UpdateRoundKind sets a play day's type (RFC-012), e.g. marks a past day as
+// a sparing. Award results follow on their next count.
+func (s *Store) UpdateRoundKind(ctx context.Context, tallyID, actorID string, r *Round, kind string) error {
+	if kind == r.Kind {
+		return nil
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE rounds SET kind = $2 WHERE id = $1`, r.ID, kind); err != nil {
+			return err
+		}
+		return audit(ctx, tx, tallyID, actorID, "update", "round", r.ID,
+			map[string]any{"kind": r.Kind}, map[string]any{"kind": kind})
 	})
 }
 
