@@ -397,6 +397,7 @@ type awardVM struct {
 	Day        dayAwardView
 	CanRecount bool
 	MenuPath   string
+	ShareURL   string // admins: the short link to this award and season (RFC-013)
 }
 
 func (v awardVM) SeasonPath(id string) string {
@@ -486,6 +487,9 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 			}
 		}
 		vm.CanRecount = vm.CanRecount && tc.IsAdmin() && !p.Archived()
+	}
+	if p != nil && tc.IsAdmin() {
+		vm.ShareURL = a.shareURL(r, tc, withQuery(vm.View.Path, "season="+p.ID))
 	}
 	a.renderStatus(w, r, "penghargaan_award", vm, status)
 }

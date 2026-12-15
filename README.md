@@ -179,6 +179,7 @@ Names as they appear in VictoriaMetrics / Grafana (label `job="tally"`):
 | `tally_sheet_imports_total` | counter | | Points sheets imported into a season |
 | `tally_payments_total` | counter | `method` = cash, transfer, free | Iuran payments recorded (RFC-004) |
 | `tally_payment_events_total` | counter | `action` = fee_set, undone | A play day's fee set or changed, a payment undone |
+| `tally_short_links_total` | counter | `action` = created, opened, unknown | Short links (RFC-013): made for a share box, followed, or an unknown code |
 | `tally_admin_checks_total` | counter | `result` = admin, not_admin, local_account, error | Site admin page requests by aio's answer (`error`: aio unreachable or unexpected reply) |
 
 A ready-made Grafana dashboard for these metrics is kept as a Kubernetes

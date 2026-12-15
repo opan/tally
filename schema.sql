@@ -391,3 +391,14 @@ CREATE TABLE IF NOT EXISTS award_places (
     PRIMARY KEY (award_id, target, position),
     FOREIGN KEY (award_id, target) REFERENCES award_results (award_id, target) ON DELETE CASCADE
 );
+
+-- RFC-013: short links (/s/{code}) to pages of one tally. path is inside that
+-- tally (/t/{slug}...), never a full URL; one code per page.
+CREATE TABLE IF NOT EXISTS short_links (
+    code       text        PRIMARY KEY,
+    tally_id   uuid        NOT NULL REFERENCES tallies(id) ON DELETE CASCADE,
+    path       text        NOT NULL,
+    created_by uuid        REFERENCES users(id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (tally_id, path)
+);

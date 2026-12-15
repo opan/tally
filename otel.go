@@ -43,6 +43,7 @@ var (
 	pollEvents   metric.Int64Counter // {action: created|opened|closed|closed_auto|reopened|deleted}
 	seasonAwards metric.Int64Counter // {action: created|edited|deleted|fixed|recounted}
 	pollVotes    metric.Int64Counter // {action: cast|changed}
+	shortLinks   metric.Int64Counter // {action: created|opened|unknown}
 )
 
 // initOTel wires up OTLP metric export (push) to the collector. Endpoint,
@@ -111,6 +112,7 @@ func initOTel(ctx context.Context) (shutdown func(context.Context) error, enable
 		{&pollEvents, "tally.polls", "Season polls (RFC-010) created, opened, closed by hand or at their closing time, reopened or deleted."},
 		{&seasonAwards, "tally.season_awards", "Penghargaan (RFC-011): awards created, edited or deleted by an admin, winners fixed once a season or play day is over, or recounted."},
 		{&pollVotes, "tally.poll_votes", "Votes cast in season polls, and votes changed. Counts only, never who voted for whom."},
+		{&shortLinks, "tally.short_links", "Short links (RFC-013): made for a share box, opened, or an unknown code."},
 		{&adminChecks, "tally.admin.checks", "Site admin page requests, by the result of asking all-in-one."},
 	}
 	for _, c := range counters {
@@ -228,6 +230,10 @@ func recordAwardEvent(ctx context.Context, action string, n int) {
 	if n > 0 {
 		add(ctx, seasonAwards, n, attribute.String("action", action))
 	}
+}
+
+func recordShortLink(ctx context.Context, action string) {
+	add(ctx, shortLinks, 1, attribute.String("action", action))
 }
 
 func recordPollVote(ctx context.Context, action string) {

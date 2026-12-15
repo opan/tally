@@ -57,7 +57,7 @@ func (a *App) loadBoard(w http.ResponseWriter, r *http.Request, tc tallyCtx) (vm
 		internalError(w, "season leaderboard", err)
 		return vm, false
 	}
-	vm.ShareURL = baseURL(r) + vm.BoardPath("")
+	vm.ShareURL = a.shareURL(r, vm.tallyCtx, vm.BoardPath(""))
 	var err error
 	if vm.Periods, err = a.store.ListPeriods(ctx, tc.Tally.ID, vm.Board.ID); err != nil {
 		internalError(w, "list periods", err)
