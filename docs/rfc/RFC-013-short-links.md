@@ -1,6 +1,6 @@
 # RFC-013: Short links
 
-- **Status:** Draft
+- **Status:** Accepted (opan, 2026-12-15, PR #57)
 - **Author:** opan
 - **Created:** 2026-12-15
 - **Scope:** every tally, both login modes
@@ -94,6 +94,6 @@ are short.
 
 ## 8. Plan
 
-- [ ] This RFC.
+- [x] This RFC (#57).
 - [ ] One PR: the table, `/s/{code}`, the helper, the three share boxes, the award share card, guide,
   tests.

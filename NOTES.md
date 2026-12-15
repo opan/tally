@@ -126,7 +126,7 @@ given round. Movement arrow = rank after round N vs rank after round N‑1.
 | VOTE | Voting per season: admins make polls (e.g. best player), linked players vote once each, results hidden until closed unless the admin shows them live | [RFC-010](docs/rfc/RFC-010-voting.md) accepted 2026-12-01 (#41); PR 1 (polls, voting, closing time, blocked voters, guide) in review; PR 2 winner poster next (Deck 368) |
 | AWARDS | Penghargaan: awards admins build from the data (count, most/least, minimum plays, tie-breaks) for every/one season or every/one mabar, in their own menu next to Voting; fixed when over, recount, poster and badge | [RFC-011](docs/rfc/RFC-011-season-awards.md) accepted 2026-12-10, redesigned 2026-12-12 (#50); PR 1 #51 (Deck 376) and PR 2 #54 (poster, player badges; Deck 378) merged 2026-12-13 |
 | DAYS | Day types: each play day is Mabar or Sparing (a list, more may come); points always count, each award picks which day types it counts (default Mabar) | [RFC-012](docs/rfc/RFC-012-day-types.md) accepted 2026-12-13 (#55); built and merged 2026-12-14 (#56) |
-| LINKS | Short links: `/s/{code}` for tally pages, used by every share box (board, polls, awards) and a new share card on the award page | [RFC-013](docs/rfc/RFC-013-short-links.md) draft 2026-12-15 |
+| LINKS | Short links: `/s/{code}` for tally pages, used by every share box (board, polls, awards) and a new share card on the award page | [RFC-013](docs/rfc/RFC-013-short-links.md) accepted 2026-12-15 (#57) |
 
 ## P1 notes (2026-10-13)
 
