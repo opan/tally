@@ -145,6 +145,7 @@ func main() {
 	mux.HandleFunc("POST /t/{slug}/polls/{pid}/delete", app.handleDeletePoll)
 	mux.HandleFunc("POST /t/{slug}/periods/{id}/archive", app.handleArchivePeriod)
 	mux.HandleFunc("GET /t/{slug}/play", app.handlePlay)
+	mux.HandleFunc("GET /s/{code}", app.handleShortLink)
 	mux.HandleFunc("POST /t/{slug}/rounds", app.handleCreateRound)
 	mux.HandleFunc("GET /t/{slug}/rounds/{rid}", app.handleRound)
 	mux.HandleFunc("POST /t/{slug}/rounds/{rid}/setup", app.handleRoundSetup)

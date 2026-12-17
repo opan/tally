@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -243,6 +244,10 @@ func TestPolls(t *testing.T) {
 	}
 	if adm := do(owner, "GET", "/", app.handlePoll, pp, nil).Body.String(); !strings.Contains(adm, `id="pollReminder"`) || !strings.Contains(adm, "Yuk isi voting *") || !strings.Contains(adm, "Belum memilih (") {
 		t.Errorf("the admin's poll page should have the not-voted list and the reminder")
+	} else if m := regexp.MustCompile(`id="pollUrl" value="http://example\.com/s/([0-9A-Za-z]{7})"`).FindStringSubmatch(adm); m == nil || strings.Count(adm, "/s/"+m[1]) != 2 {
+		t.Errorf("the poll's share box and reminder should use its short link (RFC-013)")
+	} else if path, _ := s.ShortLinkPath(ctx, m[1]); path != "/t/club/polls/"+pollID {
+		t.Errorf("the poll's short link leads to %q", path)
 	}
 
 	// Results hidden while open: visitors and players see no count, admins do.

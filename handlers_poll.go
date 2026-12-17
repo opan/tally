@@ -586,7 +586,9 @@ func (a *App) renderPoll(w http.ResponseWriter, r *http.Request, tc tallyCtx, d 
 			vm.NoVotes++
 		}
 	}
-	vm.ShareURL = baseURL(r) + tallyPath(tc.Tally, "/polls/"+d.Poll.ID)
+	if d.Poll.Open() { // the share box only shows while voting is open
+		vm.ShareURL = a.shareURL(r, tc, tallyPath(tc.Tally, "/polls/"+d.Poll.ID))
+	}
 	vm.SeasonURL = tallyPath(tc.Tally, "?season="+d.Period.ID)
 	if tc.IsAdmin() {
 		vm.SeasonURL = tallyPath(tc.Tally, "/periods/"+d.Period.ID)

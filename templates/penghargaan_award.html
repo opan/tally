@@ -43,6 +43,17 @@
 </section>
 {{end}}
 
+{{with $d.ShareURL}}
+<section class="card">
+  <h2>{{$.T "share.title"}}</h2>
+  <div class="copyrow">
+    <input type="text" id="awardUrl" value="{{.}}" readonly aria-label="{{$.T "share.title"}}">
+    <button type="button" class="btn small" data-copy="#awardUrl" data-done="{{$.T "share.copied"}}">{{$.T "share.copy"}}</button>
+  </div>
+  <p class="muted small">{{$.T "award.share_help" $p.Name}} {{if eq $t.Visibility "private"}}{{$.T "visibility.private_help"}}{{else}}{{$.T "visibility.link_help"}}{{end}}</p>
+</section>
+{{end}}
+
 {{if $d.CanRecount}}
 <section class="card">
   <div class="cardhead"><h2>{{.T "award.recount"}}</h2></div>
