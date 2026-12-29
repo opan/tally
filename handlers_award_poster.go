@@ -9,7 +9,8 @@ import (
 
 // handleSeasonAwardPoster draws a fixed award's winner poster (RFC-011 §5.4):
 // ?season= for a season award, ?day= (a play day) for a mabar award. Live
-// results have none, so a winner is never announced early.
+// results have none for viewers, so a winner is never announced early;
+// admins get a preview stamped Sementara (RFC-014).
 func (a *App) handleSeasonAwardPoster(w http.ResponseWriter, r *http.Request) {
 	tc, ok := a.loadTally(w, r, "penghargaan")
 	if !ok {
@@ -67,10 +68,11 @@ func (a *App) handleSeasonAwardPoster(w http.ResponseWriter, r *http.Request) {
 	if aw.Scope == ScopeDay {
 		ar = res.Days[aw.ID][roundID]
 	}
-	if ar == nil || ar.FixedAt == nil || len(ar.Entries) == 0 {
+	if ar == nil || len(ar.Entries) == 0 || (ar.FixedAt == nil && !tc.IsAdmin()) {
 		a.notFound(w, r)
 		return
 	}
+	provisional := ar.FixedAt == nil
 
 	var names []string
 	value := ""
@@ -86,8 +88,24 @@ func (a *App) handleSeasonAwardPoster(w http.ResponseWriter, r *http.Request) {
 	if !day.IsZero() {
 		parts = append(parts, day.Format(dateLayout))
 	}
+	if provisional {
+		parts = append(parts, "sementara")
+	}
 	vm := newWinPoster(tc, p, aw.Name, names, parts...)
 	vm.WinValue = value
+	if provisional {
+		asOf := day
+		for _, rd := range res.Rounds {
+			if day.IsZero() && rd.On.After(asOf) {
+				asOf = rd.On
+			}
+		}
+		vm.Provisional = true
+		if !asOf.IsZero() {
+			vm.AsOf = tr(r, "award.poster_as_of", formatDate(requestLang(r), asOf))
+		}
+		recordAwardEvent(ctx, "poster_preview", 1)
+	}
 	vm.BackURL, vm.BackLabel = withQuery(tallyPath(tc.Tally, "/penghargaan/"+aw.ID), "season="+p.ID), aw.Name
 	if !day.IsZero() {
 		vm.DayLabel = tr(r, "award.poster_day", dayMonth(requestLang(r), day))

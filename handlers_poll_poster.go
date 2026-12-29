@@ -35,6 +35,10 @@ type winPosterVM struct {
 	BackURL   string
 	BackLabel string
 	Filename  string
+	// Provisional stamps an award's preview poster (RFC-014); AsOf is its
+	// "standings as of" line.
+	Provisional bool
+	AsOf        string
 }
 
 // newWinPoster fills in the branding, the name sizing and the file name

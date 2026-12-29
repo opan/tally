@@ -539,6 +539,9 @@ label.award input { width: 4.5em; flex: none; text-align: center; font-weight: 7
 .pw-winners.tie .pw-name, .pw-winners.long .pw-name { font-size: 76px; }
 .pw-winners.many .pw-name, .pw-winners.tie.long .pw-name { font-size: 56px; }
 .pw-votes { margin-top: 14px; font-size: 32px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #e8e8ea; }
+.pw-asof { position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); white-space: nowrap; background: #0b0b0c; padding: 6px 22px; border: 2px dashed #e5484d; border-radius: 999px; color: #ff8a8d; font-size: 24px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+/* RFC-014: the preview's corner ribbon, red so it stands apart from any branding. */
+.pz-stamp { position: absolute; z-index: 5; top: 68px; left: -92px; width: 364px; transform: rotate(-45deg); padding: 8px 0; text-align: center; background: #d4373c; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .pw-runners { margin: 34px 70px 0; }
 .pw-rlabel { color: var(--pz-gold); font-weight: 800; font-size: 26px; letter-spacing: 6px; text-transform: uppercase; margin: 0 0 14px 8px; }
 .pw-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(200px, auto); align-items: center; height: 66px; margin-bottom: 10px; border-radius: 12px;
@@ -898,6 +901,7 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 /* RFC-011 PR 2: poster links and the player's Penghargaan */
 .aw-poster { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--gold); }
 .aw-poster .aw-ic { width: 16px; height: 16px; }
+.aw-poster.preview { color: var(--muted); opacity: .8; }
 .awbadges { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .awbadges li > a, .awbadges li > span { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-width: 0; height: 100%; box-sizing: border-box; }
 .awbadges li > a:hover { border-color: var(--gold); }

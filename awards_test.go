@@ -389,6 +389,67 @@ func TestSeasonAwards(t *testing.T) {
 		t.Errorf("Bahlul won nothing")
 	}
 
+	// RFC-014: admins get a stamped preview while it's live; viewers don't.
+	awardPage := func(user *User, aid string) string {
+		return do(user, "GET", app.handleSeasonAward, nil, map[string]string{"aid": aid}, "?season="+period.ID).Body.String()
+	}
+	preview := func(user *User, aid, query string) *httptest.ResponseRecorder {
+		return do(user, "GET", app.handleSeasonAwardPoster, nil, map[string]string{"aid": aid}, query)
+	}
+	livePoster := "/penghargaan/" + winsID + "/poster?season=" + period.ID
+	if a := awardPage(owner, winsID); !strings.Contains(a, livePoster) || !strings.Contains(a, "Pratinjau poster") {
+		t.Errorf("an admin should see the preview button on a live season award")
+	}
+	if a := awardPage(nil, winsID); strings.Contains(a, livePoster) || strings.Contains(a, "Pratinjau poster") {
+		t.Errorf("a viewer shouldn't see the preview button")
+	}
+	if a := awardPage(jacque, winsID); strings.Contains(a, "Pratinjau poster") {
+		t.Errorf("a member shouldn't see the preview button")
+	}
+	pw := preview(owner, winsID, "?season="+period.ID)
+	pb := pw.Body.String()
+	for _, want := range []string{`class="pz-stamp"`, "Memimpin sementara", "Hasil sementara per " + formatDate("id", rd.PlayedOn),
+		"club-paling-banyak-menang-musim-1-sementara.png", `<span class="pw-name">Si Lob</span>`, "Ini pratinjau"} {
+		if pw.Code != http.StatusOK || !strings.Contains(pb, want) {
+			t.Errorf("season preview (%d): missing %q", pw.Code, want)
+		}
+	}
+	if w := preview(jacque, winsID, "?season="+period.ID); w.Code != http.StatusNotFound {
+		t.Errorf("a member opened the preview: %d", w.Code)
+	}
+	if n := count(`SELECT count(*) FROM award_results WHERE target = $1`, period.ID); n != 0 {
+		t.Errorf("a preview fixed the season's winners")
+	}
+	// A play day that isn't over yet: a preview icon for admins, the plain poster stays out.
+	todayID, err := s.CreateRound(ctx, tl.ID, owner.ID, period.ID, today(), 1, all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	todayRd, _ := s.RoundByID(ctx, tl.ID, todayID)
+	if err := s.AddScore(ctx, tl.ID, owner.ID, todayRd, id["Bahlul"], "", 42, maxPlaysPerDay); err != nil {
+		t.Fatal(err)
+	}
+	dayPreview := "/penghargaan/" + kingID + "/poster?day=" + todayID
+	if a := awardPage(owner, kingID); !strings.Contains(a, `class="aw-poster preview" href="/t/club`+dayPreview+`"`) {
+		t.Errorf("an admin should get a preview icon for today's play day")
+	}
+	if a := awardPage(nil, kingID); strings.Contains(a, dayPreview) {
+		t.Errorf("a viewer shouldn't get a link to today's poster")
+	}
+	if w := preview(nil, kingID, "?day="+todayID); w.Code != http.StatusNotFound {
+		t.Errorf("a viewer opened today's poster: %d", w.Code)
+	}
+	if w := preview(owner, kingID, "?day="+todayID); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `<span class="pw-name">Bahlul</span>`) ||
+		!strings.Contains(w.Body.String(), "Hasil sementara per "+formatDate("id", today())) {
+		t.Errorf("today's preview: %d", w.Code)
+	}
+	if w := preview(owner, kingID, "?day="+roundID); w.Code != http.StatusOK || strings.Contains(w.Body.String(), "pz-stamp") {
+		t.Errorf("a fixed play day's poster shouldn't be stamped: %d", w.Code)
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM rounds WHERE id = $1`, todayID); err != nil {
+		t.Fatal(err)
+	}
+
 	// The season ends: the first load fixes the season award.
 	if _, err := s.pool.Exec(ctx, `UPDATE periods SET ends_on = $2 WHERE id = $1`, period.ID, today().AddDate(0, 0, -1)); err != nil {
 		t.Fatal(err)
