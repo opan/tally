@@ -78,4 +78,4 @@ The metric `tally.season_awards` gets the action `poster_preview`.
 ## 7. Plan
 
 - [x] This RFC (#62).
-- [ ] One PR: the preview flag and stamp, the award page button, guide, tests.
+- [x] One PR (#63): the preview flag and stamp, the award page button, guide, tests.
