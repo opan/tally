@@ -24,26 +24,29 @@ type awardRow struct {
 
 // awardView is one award's ranking as a page shows it.
 type awardView struct {
-	Award  *SeasonAward
-	Path   string // the award's page
-	Scope  string // "Setiap musim", "Mabar 4 Okt saja", ...
-	Rule   string // the rule in words
-	Winner string // joint winners joined
-	Value  string
-	Rest   []awardRow
-	Notes  []string // which tie-break decided a place
-	Empty  bool     // nobody qualifies (yet)
-	Fixed  bool
-	Poster string // the winner poster, once fixed (award page only)
+	Award   *SeasonAward
+	Path    string // the award's page
+	Scope   string // "Setiap musim", "Mabar 4 Okt saja", ...
+	Rule    string // the rule in words
+	Winner  string // joint winners joined
+	Value   string
+	Rest    []awardRow
+	Notes   []string // which tie-break decided a place
+	Empty   bool     // nobody qualifies (yet)
+	Fixed   bool
+	Poster  string // the winner poster, once fixed (award page only)
+	Preview string // admins: the stamped poster while it's live (RFC-014)
 }
 
 // dayWinner is a mabar award's winner on one play day.
 type dayWinner struct {
-	Day    time.Time
-	Names  string
-	Value  string
-	Fixed  bool
-	Poster string // the winner poster, once fixed
+	RoundID string
+	Day     time.Time
+	Names   string
+	Value   string
+	Fixed   bool
+	Poster  string // the winner poster, once fixed
+	Preview string // admins: the stamped poster while it's live (RFC-014)
 }
 
 // dayAwardView is a mabar award with its play days, newest first.
@@ -251,7 +254,7 @@ func buildDayAward(r *http.Request, tc tallyCtx, a *SeasonAward, res *SeasonAwar
 			v.More = true
 			break
 		}
-		dw := dayWinner{Day: rd.On, Fixed: dr.FixedAt != nil}
+		dw := dayWinner{RoundID: rd.ID, Day: rd.On, Fixed: dr.FixedAt != nil}
 		if dw.Fixed && len(dr.Entries) > 0 {
 			dw.Poster = v.Path + "/poster?day=" + rd.ID
 		}
@@ -476,14 +479,21 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 		recordAwardEvent(r.Context(), "fixed", res.Fixed)
 		if aw.Scope == ScopeDay {
 			vm.Day = buildDayAward(r, tc, aw, res, labels, 0)
-			for _, d := range vm.Day.Days {
+			for i, d := range vm.Day.Days {
 				vm.CanRecount = vm.CanRecount || d.Fixed
+				if tc.IsAdmin() && !d.Fixed && d.Names != "" {
+					vm.Day.Days[i].Preview = vm.View.Path + "/poster?day=" + d.RoundID
+				}
 			}
 		} else if aw.Covers(p) {
 			vm.View = buildAwardView(r, tc, aw, res.Season[aw.ID], res.Names, labels)
 			vm.CanRecount = vm.View.Fixed
-			if vm.View.Fixed && !vm.View.Empty {
+			switch {
+			case vm.View.Empty:
+			case vm.View.Fixed:
 				vm.View.Poster = withQuery(vm.View.Path+"/poster", "season="+p.ID)
+			case tc.IsAdmin():
+				vm.View.Preview = withQuery(vm.View.Path+"/poster", "season="+p.ID)
 			}
 		}
 		vm.CanRecount = vm.CanRecount && tc.IsAdmin() && !p.Archived()

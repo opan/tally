@@ -39,6 +39,7 @@
   </div>
   {{template "awardrank" (dict "P" $ "V" $d.View)}}
   {{with $d.View.Poster}}<p><a class="btn small" href="{{.}}">{{$.T "poll.poster_open"}}</a></p>{{end}}
+  {{with $d.View.Preview}}<p><a class="btn small ghost" href="{{.}}">{{$.T "award.poster_preview"}}</a></p>{{end}}
   <p class="muted small aw-foot">{{if $d.View.Fixed}}{{.T "award.fixed_note"}}{{else}}{{.T "award.live_note" ($.Date $p.EndsOn)}}{{end}}</p>
 </section>
 {{end}}

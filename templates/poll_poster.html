@@ -8,10 +8,12 @@
     <button type="button" class="btn primary small" id="posterDownload" data-filename="{{$d.Filename}}" data-busy="{{.T "poster.working"}}" data-failed="{{.T "poster.failed"}}">{{.T "poster.download"}}</button>
   </div>
 </div>
+{{if $d.Provisional}}<p class="alert warn">{{.T "award.poster_preview_help"}}</p>{{end}}
 <p class="muted small">{{.T "poster.help"}}{{if $d.IsAdmin}} <a href="/t/{{$t.Slug}}/settings#poster">{{.T "poster.edit_branding"}}</a>{{end}}</p>
 
 <div class="poster-frame" id="posterFrame">
-  <div class="poster pollposter" id="poster">
+  <div class="poster pollposter{{if $d.Provisional}} provisional{{end}}" id="poster">
+    {{if $d.Provisional}}<div class="pz-stamp" aria-hidden="true">{{.T "award.poster_ribbon"}}</div>{{end}}
     <i class="pz-streak s1"></i><i class="pz-streak s2"></i><i class="pz-streak s3"></i><i class="pz-streak s4"></i><i class="pz-streak s5"></i>
     {{if and $d.Board (hasPrefix $d.Board.Template "badminton")}}{{template "shuttle" "pz-shuttle-bg"}}{{end}}
 
@@ -34,9 +36,10 @@
     <section class="pw-main">
       <div class="pw-award">{{$d.Title}}</div>
       <svg class="pw-trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24v6h10v6c0 8-6 14-13 15-2 5-5 8-7 9v6h8v8H22v-8h8v-6c-2-1-5-4-7-9-7-1-13-7-13-15v-6h10zm-4 12c0 4 2 7 5 8-1-3-1-5-1-8zm32 0h-4c0 3 0 5-1 8 3-1 5-4 5-8z" fill="currentColor"/></svg>
-      <div class="pw-label">{{if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</div>
+      <div class="pw-label">{{if $d.Provisional}}{{.T "award.poster_leading"}}{{else if gt (len $d.Winners) 1}}{{.T "poll.winners_tie"}}{{else}}{{.T "poll.winner"}}{{end}}</div>
       <div class="pw-winners{{if gt (len $d.Winners) 1}} tie{{end}}{{if gt (len $d.Winners) 2}} many{{end}}{{if $d.LongName}} long{{end}}">{{range $i, $n := $d.Winners}}{{if $i}}<span class="pw-amp">&amp;</span>{{end}}<span class="pw-name">{{$n}}</span>{{end}}</div>
       {{with $d.WinValue}}<div class="pw-votes">{{.}}</div>{{end}}
+      {{with $d.AsOf}}<div class="pw-asof">{{.}}</div>{{end}}
     </section>
 
     {{if $d.Runners}}
