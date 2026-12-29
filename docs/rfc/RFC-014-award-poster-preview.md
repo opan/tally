@@ -1,6 +1,6 @@
 # RFC-014: Award poster preview
 
-- **Status:** Draft
+- **Status:** Accepted (opan, 2026-12-29, PR #62)
 - **Author:** opan
 - **Created:** 2026-12-29
 - **Scope:** every tally, both login modes
@@ -55,13 +55,12 @@ current standings, stamped so nobody can mistake it for the final one.
 
 The metric `tally.season_awards` gets the action `poster_preview`.
 
-## 4. Decisions for opan
+## 4. Decided (opan, 2026-12-29)
 
-1. **Download allowed on the preview?** Proposed: yes, stamped. The alternative is view-only (no
-   download or share buttons), which keeps the preview inside tally but rules out a teaser post.
-2. **The stamp:** a corner ribbon plus the "as of" line, as above. The alternative is a large
-   diagonal watermark across the whole poster, which can't be cropped out but hides more of it.
-3. **Players' pages:** no badge for a provisional leader (unchanged). Proposed to keep it that way.
+1. **Download allowed on the preview**, stamped, with the `-sementara.png` file name.
+2. **The stamp:** a corner ribbon plus the "as of" line and the *Memimpin sementara* label, not a
+   full diagonal watermark.
+3. **Players' pages:** no badge for a provisional leader (unchanged).
 
 ## 5. Risks
 
@@ -78,5 +77,5 @@ The metric `tally.season_awards` gets the action `poster_preview`.
 
 ## 7. Plan
 
-- [ ] This RFC.
+- [x] This RFC (#62).
 - [ ] One PR: the preview flag and stamp, the award page button, guide, tests.
