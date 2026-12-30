@@ -37,10 +37,15 @@ func TestCountAwards(t *testing.T) {
 		place int
 		who   string
 	}
-	check := func(name string, a *SeasonAward, round string, want []row) {
+	// check compares the podium (places 1 to 3); full compares every place
+	// kept (RFC-015).
+	compare := func(name string, a *SeasonAward, round string, want []row, podium bool) {
 		t.Helper()
 		var got []row
 		for _, e := range countAward(a, d, round) {
+			if podium && e.Place > maxPodiumPlace {
+				break
+			}
 			who := d.Names[e.PlayerID]
 			if e.PartnerID != "" {
 				who += " & " + d.Names[e.PartnerID]
@@ -56,6 +61,14 @@ func TestCountAwards(t *testing.T) {
 			}
 		}
 	}
+	check := func(name string, a *SeasonAward, round string, want []row) {
+		t.Helper()
+		compare(name, a, round, want, true)
+	}
+	full := func(name string, a *SeasonAward, round string, want []row) {
+		t.Helper()
+		compare(name, a, round, want, false)
+	}
 	tb := func(s ...string) []TieBreak {
 		var out []TieBreak
 		for _, x := range s {
@@ -66,8 +79,9 @@ func TestCountAwards(t *testing.T) {
 	}
 
 	// Wins: Prabski 3 (4 plays), Si Lob 3 (3 plays), Jacque 2. Fewer plays breaks the tie.
-	check("wins", &SeasonAward{Metric: "wins", Most: true, TieBreaks: tb("-plays")}, "",
-		[]row{{1, "Si Lob"}, {2, "Prabski"}, {3, "Jacque Oui"}})
+	// Places go on past three, for the breakdown (RFC-015).
+	full("wins", &SeasonAward{Metric: "wins", Most: true, TieBreaks: tb("-plays")}, "",
+		[]row{{1, "Si Lob"}, {2, "Prabski"}, {3, "Jacque Oui"}, {4, "Bahlul"}, {5, "Mas Gembul"}})
 	// Without a tie-break, Prabski and Si Lob share first.
 	check("wins joint", &SeasonAward{Metric: "wins", Most: true}, "",
 		[]row{{1, "Prabski"}, {1, "Si Lob"}, {3, "Jacque Oui"}})
@@ -498,6 +512,69 @@ func TestSeasonAwards(t *testing.T) {
 		t.Errorf("after the recount Jacque (1 match + 3 full scores) should lead")
 	}
 
+	// RFC-015: the breakdown. Points: Jacque, Si Lob, Prabski, then Bahlul and
+	// Mas Gembul joint 4th. Ten places are stored; the poster keeps the podium.
+	pts := url.Values{"name": {"Poin terbanyak"}, "scope": {"season"}, "metric": {"points"}, "dir": {"most"}, "tb1": {"-plays"}}
+	w = do(owner, "POST", app.handleCreateSeasonAward, pts, nil, "")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("create points award: %d", w.Code)
+	}
+	ptsID := strings.TrimPrefix(strings.SplitN(w.Header().Get("Location"), "?", 2)[0], "/t/club/penghargaan/")
+	a := awardPage(nil, ptsID)
+	for _, want := range []string{"10 besar", `<th class="num">Poin</th><th class="num">Main</th>`,
+		`<tr class="top4"><td class="rank">4</td><td class="nm">Bahlul</td>`, `<td class="nm">Mas Gembul</td>`} {
+		if !strings.Contains(a, want) {
+			t.Errorf("breakdown: missing %q", want)
+		}
+	}
+	if strings.Contains(a, "ditetapkan sebelum rincian") {
+		t.Errorf("a result fixed with ten places shouldn't ask for a recount")
+	}
+	if n := count(`SELECT count(*) FROM award_places WHERE award_id = $1 AND target = $2 AND place = 4`, ptsID, period.ID); n != 2 {
+		t.Errorf("stored 4th places = %d, want 2", n)
+	}
+	if n := count(`SELECT top FROM award_results WHERE award_id = $1 AND target = $2`, ptsID, period.ID); n != maxAwardPlace {
+		t.Errorf("stored top = %d", n)
+	}
+	if w := poster(ptsID, "?season="+period.ID); w.Code != http.StatusOK || strings.Contains(w.Body.String(), "Bahlul") || !strings.Contains(w.Body.String(), "Prabski") {
+		t.Errorf("the poster should stop at 3rd place: %d", w.Code)
+	}
+	if m := menu(nil); strings.Contains(m, "Bahlul") {
+		t.Errorf("the menu should show the podium only")
+	}
+	// Fixed before RFC-015: three places kept; admins are told to recount.
+	if _, err := s.pool.Exec(ctx, `UPDATE award_results SET top = 3 WHERE award_id = $1`, ptsID); err != nil {
+		t.Fatal(err)
+	}
+	if a := awardPage(owner, ptsID); !strings.Contains(a, "ditetapkan sebelum rincian 10 besar") {
+		t.Errorf("an admin should be told to recount an old result")
+	}
+	if a := awardPage(nil, ptsID); strings.Contains(a, "ditetapkan sebelum rincian") {
+		t.Errorf("a viewer shouldn't see the recount hint")
+	}
+	// One play day's breakdown.
+	dayPage := func(aid, day string) *httptest.ResponseRecorder {
+		return do(nil, "GET", app.handleSeasonAward, nil, map[string]string{"aid": aid}, "?day="+day)
+	}
+	if w := dayPage(kingID, roundID); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "10 besar") ||
+		!strings.Contains(w.Body.String(), dayMonth("id", rd.PlayedOn)+" &middot; Musim 1") || !strings.Contains(w.Body.String(), "/penghargaan/"+kingID+"/poster?day="+roundID) {
+		t.Errorf("play day breakdown: %d", w.Code)
+	}
+	if !strings.Contains(awardPage(nil, kingID), `<a class="d" href="/t/club/penghargaan/`+kingID+`?day=`+roundID+`"`) {
+		t.Errorf("the days list should link each play day")
+	}
+	for _, day := range []string{"nope", "00000000-0000-0000-0000-000000000000"} {
+		if w := dayPage(kingID, day); w.Code != http.StatusNotFound {
+			t.Errorf("unknown play day %q: %d", day, w.Code)
+		}
+	}
+	if w := dayPage(ptsID, roundID); w.Code != http.StatusOK || strings.Contains(w.Body.String(), "&larr; Tiap mabar") {
+		t.Errorf("?day= on a season award should show the season: %d", w.Code)
+	}
+	if _, err := s.pool.Exec(ctx, `DELETE FROM awards WHERE id = $1`, ptsID); err != nil {
+		t.Fatal(err)
+	}
+
 	// Editing clears the stored winners; they're counted again with the new rule.
 	edit := url.Values{"name": {"Paling sedikit kalah"}, "scope": {"season"}, "metric": {"losses"}, "dir": {"least"}, "min_plays": {"2"}, "tb1": {"-plays"}}
 	if w := do(owner, "POST", app.handleEditSeasonAward, edit, map[string]string{"aid": winsID}, ""); w.Code != http.StatusSeeOther {
@@ -640,7 +717,7 @@ func TestDayKinds(t *testing.T) {
 	if a := award(all); !strings.Contains(a, "<strong>Jacque Oui</strong>") || !strings.Contains(a, "hari: Mabar dan Sparing") {
 		t.Errorf("both types: Jacque should lead, and the rule should say which days")
 	}
-	if a := award(king); strings.Count(a, `<span class="d">`) != 1 {
+	if a := award(king); strings.Count(a, `<a class="d"`) != 1 {
 		t.Errorf("Raja mabar should only list the mabar day")
 	}
 	count := func(q string, args ...any) int {
@@ -672,5 +749,28 @@ func TestDayKinds(t *testing.T) {
 	}
 	if w := do("POST", app.handleRoundKind, url.Values{"kind": {"turnamen"}}, map[string]string{"rid": mabarID}, ""); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("unknown type: %d", w.Code)
+	}
+}
+
+// TestAwardPlacesUpgrade: a database from before RFC-015 (places 1 to 3)
+// takes ten places after the schema runs again.
+func TestAwardPlacesUpgrade(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `ALTER TABLE award_places DROP CONSTRAINT award_places_place_check;
+		ALTER TABLE award_places ADD CONSTRAINT award_places_place_check CHECK (place BETWEEN 1 AND 3)`); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // and again, once it's done
+		if _, err := s.pool.Exec(ctx, schemaSQL); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var def string
+	if err := s.pool.QueryRow(ctx, `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'award_places_place_check'`).Scan(&def); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(def, "<= 10") {
+		t.Errorf("constraint after upgrade: %s", def)
 	}
 }

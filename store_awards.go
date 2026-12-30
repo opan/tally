@@ -173,6 +173,7 @@ func (r AwardRound) over() bool { return r.On.Before(today()) }
 type AwardResult struct {
 	Entries []AwardEntry
 	FixedAt *time.Time // nil while it's live (Sementara)
+	Top     int        // places kept when fixed: 3 before RFC-015, then 10
 }
 
 // SeasonAwardResults are a season's awards: the season ranking of each
@@ -341,7 +342,7 @@ func (s *Store) SeasonAwardResults(ctx context.Context, board *Leaderboard, p *P
 		if r, ok := fixed[t.key()]; ok {
 			put(t, r)
 		} else if !t.Over {
-			put(t, &AwardResult{Entries: countAward(t.Award, d, t.Round)})
+			put(t, &AwardResult{Entries: countAward(t.Award, d, t.Round), Top: maxAwardPlace})
 		}
 	}
 	return res, nil
@@ -360,8 +361,8 @@ func storeAwardResults(ctx context.Context, tx pgx.Tx, p *Period, targets []awar
 			}
 		}
 		tag, err := tx.Exec(ctx,
-			`INSERT INTO award_results (award_id, target, period_id, round_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-			t.Award.ID, t.ID, p.ID, nullID(t.Round))
+			`INSERT INTO award_results (award_id, target, period_id, round_id, top) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+			t.Award.ID, t.ID, p.ID, nullID(t.Round), maxAwardPlace)
 		if err != nil {
 			return n, err
 		}
@@ -433,16 +434,17 @@ func (s *Store) RecountSeasonAward(ctx context.Context, actorID string, board *L
 // keyed award id/target, with their places.
 func loadAwardResults(ctx context.Context, q querier, awardIDs []string, periodID string) (map[string]*AwardResult, error) {
 	out := map[string]*AwardResult{}
-	rows, err := q.Query(ctx, `SELECT award_id, target, fixed_at FROM award_results WHERE award_id = ANY($1) AND period_id = $2`,
+	rows, err := q.Query(ctx, `SELECT award_id, target, fixed_at, top FROM award_results WHERE award_id = ANY($1) AND period_id = $2`,
 		awardIDs, periodID)
 	if err != nil {
 		return nil, err
 	}
 	var aid, target string
 	var at time.Time
-	if _, err := pgx.ForEachRow(rows, []any{&aid, &target, &at}, func() error {
+	var top int
+	if _, err := pgx.ForEachRow(rows, []any{&aid, &target, &at, &top}, func() error {
 		t := at
-		out[aid+"/"+target] = &AwardResult{FixedAt: &t}
+		out[aid+"/"+target] = &AwardResult{FixedAt: &t, Top: top}
 		return nil
 	}); err != nil {
 		return nil, err

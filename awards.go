@@ -11,14 +11,16 @@ import (
 // Penghargaan (RFC-011): awards admins build from a season's data, no
 // voting. An award counts one measure for every player (or doubles pair) in
 // a season or on one play day, ranks by it (most or least), then by up to
-// two tie-breaks; rows level on every key share a place. Places 1 to 3 are
-// kept.
+// two tie-breaks; rows level on every key share a place. Places 1 to 10 are
+// kept (RFC-015); the podium shows 1 to 3.
 
 const (
 	ScopeSeason = "season"
 	ScopeDay    = "day"
 
-	maxAwardRows      = 50 // rows kept per award; joint places can go past three
+	maxAwardRows      = 50 // rows kept per award; joint places can go past ten
+	maxAwardPlace     = 10 // the breakdown's depth (RFC-015)
+	maxPodiumPlace    = 3  // what the menu, poster and Ringkasan show
 	maxAwardName      = 40
 	maxAwardMinPlays  = 99
 	maxAwardTieBreaks = 2
@@ -517,7 +519,7 @@ func countAward(a *SeasonAward, d *seasonAwardData, round string) []AwardEntry {
 }
 
 // rankAward sorts the candidates, gives joint places to rows level on every
-// key, and keeps places 1 to 3. For "most", a count of zero never places.
+// key, and keeps places 1 to 10. For "most", a count of zero never places.
 func rankAward(a *SeasonAward, c []AwardEntry, names map[string]string) []AwardEntry {
 	higher := a.higher()
 	if a.Most {
@@ -536,7 +538,7 @@ func rankAward(a *SeasonAward, c []AwardEntry, names map[string]string) []AwardE
 		if i > 0 && compareKeys(higher, c[i-1].Keys, c[i].Keys) == 0 {
 			c[i].Place = c[i-1].Place
 		}
-		if c[i].Place > 3 || len(out) == maxAwardRows {
+		if c[i].Place > maxAwardPlace || len(out) == maxAwardRows {
 			break
 		}
 		out = append(out, c[i])

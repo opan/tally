@@ -22,6 +22,15 @@ type awardRow struct {
 	Value string
 }
 
+// awardLine is one row of the breakdown table (RFC-015): one player or pair,
+// the award's number and each tie-break value, bare (the headings name them).
+type awardLine struct {
+	Place int
+	Name  string
+	Value string
+	Ties  []string
+}
+
 // awardView is one award's ranking as a page shows it.
 type awardView struct {
 	Award   *SeasonAward
@@ -30,9 +39,12 @@ type awardView struct {
 	Rule    string // the rule in words
 	Winner  string // joint winners joined
 	Value   string
-	Rest    []awardRow
-	Notes   []string // which tie-break decided a place
-	Empty   bool     // nobody qualifies (yet)
+	Rest    []awardRow  // places 2 and 3, the podium
+	Notes   []string    // which tie-break decided a podium place
+	Heads   []string    // the breakdown's number and tie-break headings
+	Table   []awardLine // places 1 to 10 (RFC-015)
+	Short   bool        // fixed before RFC-015: only the top three were kept
+	Empty   bool        // nobody qualifies (yet)
 	Fixed   bool
 	Poster  string // the winner poster, once fixed (award page only)
 	Preview string // admins: the stamped poster while it's live (RFC-014)
@@ -47,6 +59,7 @@ type dayWinner struct {
 	Fixed   bool
 	Poster  string // the winner poster, once fixed
 	Preview string // admins: the stamped poster while it's live (RFC-014)
+	Path    string // the play day's breakdown (RFC-015)
 }
 
 // dayAwardView is a mabar award with its play days, newest first.
@@ -203,6 +216,22 @@ func buildAwardView(r *http.Request, tc tallyCtx, a *SeasonAward, res *AwardResu
 		return v
 	}
 	v.Fixed = res.FixedAt != nil
+	v.Short = v.Fixed && res.Top < maxAwardPlace
+	keys := a.keys()
+	v.Heads = append(v.Heads, tr(r, "award.m."+a.Metric))
+	for _, t := range a.TieBreaks {
+		v.Heads = append(v.Heads, tr(r, "award.m."+t.Metric))
+	}
+	for _, e := range res.Entries {
+		l := awardLine{Place: e.Place, Name: entryName(e, names), Value: tieValue(r, a.Metric, e.Keys[0])}
+		if a.Metric == "best_day" {
+			l.Value += " · " + dayMonth(requestLang(r), e.Day)
+		}
+		for j := 1; j < len(keys) && j < len(e.Keys); j++ {
+			l.Ties = append(l.Ties, tieValue(r, keys[j], e.Keys[j]))
+		}
+		v.Table = append(v.Table, l)
+	}
 	type group struct {
 		place int
 		names []string
@@ -210,6 +239,9 @@ func buildAwardView(r *http.Request, tc tallyCtx, a *SeasonAward, res *AwardResu
 	}
 	var groups []group
 	for _, e := range res.Entries {
+		if e.Place > maxPodiumPlace {
+			break
+		}
 		if n := len(groups); n > 0 && groups[n-1].place == e.Place {
 			groups[n-1].names = append(groups[n-1].names, entryName(e, names))
 			continue
@@ -226,10 +258,12 @@ func buildAwardView(r *http.Request, tc tallyCtx, a *SeasonAward, res *AwardResu
 	for _, g := range groups[1:] {
 		v.Rest = append(v.Rest, awardRow{Place: g.place, Names: join(g.names), Value: g.value})
 	}
-	keys := a.keys()
 	for i := 0; i+1 < len(res.Entries) && len(v.Notes) < 2; i++ {
 		x, y := res.Entries[i], res.Entries[i+1]
 		j := tieBreak(x.Keys, y.Keys)
+		if y.Place > maxPodiumPlace {
+			break
+		}
 		if j == 0 || x.Place == y.Place || j >= len(keys) {
 			continue
 		}
@@ -254,7 +288,7 @@ func buildDayAward(r *http.Request, tc tallyCtx, a *SeasonAward, res *SeasonAwar
 			v.More = true
 			break
 		}
-		dw := dayWinner{RoundID: rd.ID, Day: rd.On, Fixed: dr.FixedAt != nil}
+		dw := dayWinner{RoundID: rd.ID, Day: rd.On, Fixed: dr.FixedAt != nil, Path: withQuery(v.Path, "day="+rd.ID)}
 		if dw.Fixed && len(dr.Entries) > 0 {
 			dw.Poster = v.Path + "/poster?day=" + rd.ID
 		}
@@ -400,6 +434,9 @@ type awardVM struct {
 	Day        dayAwardView
 	CanRecount bool
 	MenuPath   string
+	OneDay     *awardView // ?day=: one play day's breakdown (RFC-015)
+	OnDay      time.Time
+	DaysPath   string // back from one play day to the list
 	ShareURL   string // admins: the short link to this award and season (RFC-013)
 }
 
@@ -455,6 +492,22 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 		}
 		want = rd.PeriodID
 	}
+	dayID := r.URL.Query().Get("day")
+	if r.Method != http.MethodGet || aw.Scope != ScopeDay {
+		dayID = ""
+	}
+	if dayID != "" {
+		rd, err := a.store.RoundByID(r.Context(), tc.Tally.ID, dayID)
+		if isNotFound(err) {
+			a.notFound(w, r)
+			return
+		}
+		if err != nil {
+			internalError(w, "award day", err)
+			return
+		}
+		want = rd.PeriodID
+	}
 	periods, p, err := a.awardSeason(r, tc, want)
 	if err != nil {
 		internalError(w, "award season", err)
@@ -484,7 +537,13 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 				if tc.IsAdmin() && !d.Fixed && d.Names != "" {
 					vm.Day.Days[i].Preview = vm.View.Path + "/poster?day=" + d.RoundID
 				}
+				if d.RoundID == dayID {
+					ov := buildAwardView(r, tc, aw, res.Days[aw.ID][d.RoundID], res.Names, labels)
+					ov.Poster, ov.Preview = vm.Day.Days[i].Poster, vm.Day.Days[i].Preview
+					vm.OneDay, vm.OnDay = &ov, d.Day
+				}
 			}
+
 		} else if aw.Covers(p) {
 			vm.View = buildAwardView(r, tc, aw, res.Season[aw.ID], res.Names, labels)
 			vm.CanRecount = vm.View.Fixed
@@ -497,6 +556,14 @@ func (a *App) renderSeasonAward(w http.ResponseWriter, r *http.Request, tc tally
 			}
 		}
 		vm.CanRecount = vm.CanRecount && tc.IsAdmin() && !p.Archived()
+	}
+	if dayID != "" {
+		if vm.OneDay == nil || p.ID != want {
+			a.notFound(w, r) // not a play day this award counts
+			return
+		}
+		vm.DaysPath = withQuery(vm.View.Path, "season="+p.ID)
+		recordAwardEvent(r.Context(), "breakdown_day", 1)
 	}
 	if p != nil && tc.IsAdmin() {
 		vm.ShareURL = a.shareURL(r, tc, withQuery(vm.View.Path, "season="+p.ID))

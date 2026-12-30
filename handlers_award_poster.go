@@ -111,7 +111,7 @@ func (a *App) handleSeasonAwardPoster(w http.ResponseWriter, r *http.Request) {
 		vm.DayLabel = tr(r, "award.poster_day", dayMonth(requestLang(r), day))
 	}
 	for _, e := range ar.Entries {
-		if e.Place > 1 && len(vm.Runners) < maxPollPosterRunners {
+		if e.Place > 1 && e.Place <= maxPodiumPlace && len(vm.Runners) < maxPollPosterRunners {
 			vm.Runners = append(vm.Runners, posterRunner{Rank: e.Place, Name: entryName(e, res.Names), Value: awardValue(r, aw.Metric, e)})
 		}
 	}
