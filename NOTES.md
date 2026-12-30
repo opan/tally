@@ -128,7 +128,7 @@ given round. Movement arrow = rank after round N vs rank after round N‑1.
 | DAYS | Day types: each play day is Mabar or Sparing (a list, more may come); points always count, each award picks which day types it counts (default Mabar) | [RFC-012](docs/rfc/RFC-012-day-types.md) accepted 2026-12-13 (#55); built and merged 2026-12-14 (#56) |
 | LINKS | Short links: `/s/{code}` for tally pages, used by every share box (board, polls, awards) and a new share card on the award page | [RFC-013](docs/rfc/RFC-013-short-links.md) accepted 2026-12-15 (#57); built and merged 2026-12-17 (#58) |
 | POSTERPREVIEW | Award poster preview for admins while *Sementara*, stamped SEMENTARA (changes RFC-011 §5.4) | [RFC-014](docs/rfc/RFC-014-award-poster-preview.md) accepted 2026-12-29 (#62); built and merged 2026-12-29 (#63) |
-| BREAKDOWN | Award breakdown: top 10 table with tie-break values on the award page, and one page per play day for mabar awards; top 10 stored when fixed | [RFC-015](docs/rfc/RFC-015-award-breakdown.md) accepted 2026-12-30 (#65) |
+| BREAKDOWN | Award breakdown: top 10 table with tie-break values on the award page, and one page per play day for mabar awards; top 10 stored when fixed | [RFC-015](docs/rfc/RFC-015-award-breakdown.md) accepted 2026-12-30 (#65); built and merged 2026-12-30 (#66) |
 
 ## P1 notes (2026-10-13)
 

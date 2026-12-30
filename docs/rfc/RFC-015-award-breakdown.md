@@ -111,5 +111,5 @@ ALTER TABLE award_results ADD COLUMN IF NOT EXISTS top smallint NOT NULL DEFAULT
 ## 8. Plan
 
 - [x] This RFC (#65).
-- [ ] One PR (#66): ten places kept and stored, the schema change, the table on the award page, the
+- [x] One PR (#66, merged 2026-12-30): ten places kept and stored, the schema change, the table on the award page, the
   play-day page, the admin line for old results, poster and menu limits, guide, tests.
