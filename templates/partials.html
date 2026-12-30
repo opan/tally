@@ -332,10 +332,24 @@
 {{end}}
 {{end}}
 
+{{/* awardtable: dict P (page) V (awardView): the top 10 breakdown with tie-break values (RFC-015) */}}
+{{define "awardtable"}}{{$P := .P}}{{$v := .V}}
+{{if $v.Table}}
+<h3 class="aw-sub">{{$P.T "award.breakdown"}}</h3>
+<div class="tablewrap"><table class="board aw-table">
+  <thead><tr><th class="rank">#</th><th>{{if $v.Award.Pair}}{{$P.T "award.col_pair"}}{{else}}{{$P.T "board.player"}}{{end}}</th>{{range $v.Heads}}<th class="num">{{.}}</th>{{end}}</tr></thead>
+  <tbody>{{range $v.Table}}
+    <tr class="top{{.Place}}"><td class="rank">{{.Place}}</td><td class="nm">{{.Name}}</td><td class="num pts">{{.Value}}</td>{{range .Ties}}<td class="num">{{.}}</td>{{end}}</tr>
+  {{end}}</tbody>
+</table></div>
+{{if and $v.Short $P.Data.IsAdmin}}<p class="muted small aw-short">{{$P.T "award.breakdown_short"}}</p>{{end}}
+{{end}}
+{{end}}
+
 {{/* awarddays: dict P (page) V (dayAwardView): a mabar award's winner per play day (RFC-011) */}}
 {{define "awarddays"}}{{$P := .P}}
 {{if .V.Days}}<ul class="aw-days">{{range .V.Days}}
-  <li><span class="d">{{$P.DayMonth .Day}}</span><strong>{{if .Names}}{{.Names}}{{else}}<span class="muted">{{$P.T "award.nobody"}}</span>{{end}}</strong><span class="aw-val">{{.Value}}{{with .Poster}} <a class="aw-poster" href="{{.}}" title="{{$P.T "poll.poster_open"}}" aria-label="{{$P.T "poll.poster_open"}}">{{template "awardicon"}}</a>{{end}}{{with .Preview}} <a class="aw-poster preview" href="{{.}}" title="{{$P.T "award.poster_preview"}}" aria-label="{{$P.T "award.poster_preview"}}">{{template "awardicon"}}</a>{{end}}</span></li>
+  <li><a class="d" href="{{.Path}}" title="{{$P.T "award.breakdown_open"}}">{{$P.DayMonth .Day}}</a><strong>{{if .Names}}{{.Names}}{{else}}<span class="muted">{{$P.T "award.nobody"}}</span>{{end}}</strong><span class="aw-val">{{.Value}}{{with .Poster}} <a class="aw-poster" href="{{.}}" title="{{$P.T "poll.poster_open"}}" aria-label="{{$P.T "poll.poster_open"}}">{{template "awardicon"}}</a>{{end}}{{with .Preview}} <a class="aw-poster preview" href="{{.}}" title="{{$P.T "award.poster_preview"}}" aria-label="{{$P.T "award.poster_preview"}}">{{template "awardicon"}}</a>{{end}}</span></li>
 {{end}}</ul>{{else}}<p class="aw-empty">{{$P.T "award.no_days"}}</p>{{end}}
 {{end}}
 

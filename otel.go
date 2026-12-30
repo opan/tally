@@ -110,7 +110,7 @@ func initOTel(ctx context.Context) (shutdown func(context.Context) error, enable
 		{&payments, "tally.payments", "Iuran payments recorded (RFC-004), by method."},
 		{&payEvents, "tally.payment.events", "Iuran changes other than recording a payment: a play day's fee set or changed, a payment undone."},
 		{&pollEvents, "tally.polls", "Season polls (RFC-010) created, opened, closed by hand or at their closing time, reopened or deleted."},
-		{&seasonAwards, "tally.season_awards", "Penghargaan (RFC-011): awards created, edited or deleted by an admin, winners fixed once a season or play day is over, or recounted, and poster previews opened by an admin (RFC-014)."},
+		{&seasonAwards, "tally.season_awards", "Penghargaan (RFC-011): awards created, edited or deleted by an admin, winners fixed once a season or play day is over, or recounted, poster previews opened by an admin (RFC-014), and play-day breakdowns viewed (RFC-015)."},
 		{&pollVotes, "tally.poll_votes", "Votes cast in season polls, and votes changed. Counts only, never who voted for whom."},
 		{&shortLinks, "tally.short_links", "Short links (RFC-013): made for a share box, opened, or an unknown code."},
 		{&adminChecks, "tally.admin.checks", "Site admin page requests, by the result of asking all-in-one."},

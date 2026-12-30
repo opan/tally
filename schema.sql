@@ -378,12 +378,14 @@ CREATE TABLE IF NOT EXISTS award_results (
     PRIMARY KEY (award_id, target)
 );
 CREATE INDEX IF NOT EXISTS award_results_period_idx ON award_results (period_id);
--- Its top three. Joint places share a number; position orders the rows.
+-- RFC-015: how many places were kept when it was fixed (3 before the breakdown).
+ALTER TABLE award_results ADD COLUMN IF NOT EXISTS top smallint NOT NULL DEFAULT 3;
+-- Its top ten (RFC-015). Joint places share a number; position orders the rows.
 CREATE TABLE IF NOT EXISTS award_places (
     award_id       uuid     NOT NULL,
     target         uuid     NOT NULL,
     position       smallint NOT NULL,
-    place          smallint NOT NULL CHECK (place BETWEEN 1 AND 3),
+    place          smallint NOT NULL CHECK (place BETWEEN 1 AND 10),
     participant_id uuid     NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
     partner_id     uuid     REFERENCES participants(id) ON DELETE CASCADE, -- pair measures only
     keys           float8[] NOT NULL, -- the measure, then each tie-break value, in order
@@ -391,6 +393,15 @@ CREATE TABLE IF NOT EXISTS award_places (
     PRIMARY KEY (award_id, target, position),
     FOREIGN KEY (award_id, target) REFERENCES award_results (award_id, target) ON DELETE CASCADE
 );
+-- Upgrade (RFC-015): places used to stop at 3.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint
+               WHERE conname = 'award_places_place_check'
+                 AND pg_get_constraintdef(oid) LIKE '%<= 3%') THEN
+        ALTER TABLE award_places DROP CONSTRAINT award_places_place_check;
+        ALTER TABLE award_places ADD CONSTRAINT award_places_place_check CHECK (place BETWEEN 1 AND 10);
+    END IF;
+END $$;
 
 -- RFC-013: short links (/s/{code}) to pages of one tally. path is inside that
 -- tally (/t/{slug}...), never a full URL; one code per page.
