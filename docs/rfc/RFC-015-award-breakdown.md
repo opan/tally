@@ -1,6 +1,6 @@
 # RFC-015: Award breakdown (top 10)
 
-- **Status:** Draft
+- **Status:** Accepted (opan, 2026-12-30, PR #65)
 - **Author:** opan
 - **Created:** 2026-12-30
 - **Scope:** every tally, both login modes
@@ -108,6 +108,6 @@ ALTER TABLE award_places ADD CONSTRAINT award_places_place_check CHECK (place BE
 
 ## 8. Plan
 
-- [ ] This RFC.
+- [x] This RFC (#65).
 - [ ] One PR: ten places kept and stored, the schema change, the table on the award page, the
   play-day page, the admin line for old results, poster and menu limits, guide, tests.
