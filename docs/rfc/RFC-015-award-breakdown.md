@@ -75,6 +75,8 @@ The metric `tally.season_awards` gets the action `breakdown_day` (a play-day pag
 -- award_places: keep places 1 to 10 (was 1 to 3).
 ALTER TABLE award_places DROP CONSTRAINT IF EXISTS award_places_place_check;
 ALTER TABLE award_places ADD CONSTRAINT award_places_place_check CHECK (place BETWEEN 1 AND 10);
+-- award_results: how many places were kept when it was fixed, so §2.2 can tell old results apart.
+ALTER TABLE award_results ADD COLUMN IF NOT EXISTS top smallint NOT NULL DEFAULT 3; -- new fixes store 10
 ```
 
 - `rankAward` keeps places up to 10 (a constant `maxAwardPlace = 10`), still capped at
@@ -109,5 +111,5 @@ ALTER TABLE award_places ADD CONSTRAINT award_places_place_check CHECK (place BE
 ## 8. Plan
 
 - [x] This RFC (#65).
-- [ ] One PR: ten places kept and stored, the schema change, the table on the award page, the
+- [ ] One PR (#66): ten places kept and stored, the schema change, the table on the award page, the
   play-day page, the admin line for old results, poster and menu limits, guide, tests.
