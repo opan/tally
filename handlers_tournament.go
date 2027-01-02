@@ -1,10 +1,7 @@
 package main
 
 import (
-	crand "crypto/rand"
-	"encoding/binary"
 	"errors"
-	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strconv"
@@ -53,13 +50,6 @@ func tournamentPath(tc tallyCtx, t *Tournament, sub string) string {
 
 func categoryPath(tc tallyCtx, t *Tournament, c *TCategory, sub string) string {
 	return tournamentPath(tc, t, "/k/"+c.ID+sub)
-}
-
-// newRand is a draw's random source, seeded from the OS.
-func newRand() *rand.Rand {
-	var b [16]byte
-	_, _ = crand.Read(b[:])
-	return rand.New(rand.NewPCG(binary.LittleEndian.Uint64(b[:8]), binary.LittleEndian.Uint64(b[8:])))
 }
 
 // ---- The list ---------------------------------------------------------------
@@ -777,7 +767,7 @@ func (a *App) handleDrawTeams(w http.ResponseWriter, r *http.Request) {
 	}
 	saved := false
 	defer done(&saved)
-	if _, err := a.store.DrawTeams(r.Context(), tc.Tally.ID, u.ID, c, newRand()); err != nil {
+	if _, err := a.store.DrawTeams(r.Context(), tc.Tally.ID, u.ID, c, shuffleRNG()); err != nil {
 		a.setupErr(w, r, tc, t, c, err, setupVM{})
 		return
 	}
