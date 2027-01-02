@@ -143,6 +143,7 @@ func (c tallyCtx) Menu() []menuItem {
 	items = append(items, []menuItem{
 		{Tab: "players", Href: tallyPath(c.Tally, "/players"), Label: "tab.players", Icon: "people", Bar: true},
 		{Tab: "penghargaan", Href: c.BoardPath("/penghargaan"), Label: "tab.awards", Icon: "medal"},
+		{Tab: tabTournaments, Href: tallyPath(c.Tally, "/turnamen"), Label: "tab.tournaments", Icon: "bracket"},
 		{Tab: "settings", Href: tallyPath(c.Tally, "/settings"), Label: "tab.settings", Icon: "gear"},
 		{Tab: "guide", Href: c.guidePath(), Label: "guide.title", Icon: "book"},
 	}...)
@@ -267,6 +268,8 @@ var okNotices = map[string]bool{
 	"fee_saved": true, "payment_saved": true, "payment_undone": true,
 	"poll_created": true, "poll_saved": true, "poll_opened": true, "poll_closed": true, "poll_reopened": true, "poll_deleted": true,
 	"season_award_saved": true, "season_award_deleted": true, "season_award_recounted": true,
+	"tournament_saved": true, "tournament_deleted": true, "category_saved": true, "category_deleted": true,
+	"tour_players_saved": true, "tour_teams_saved": true, "tour_swapped": true, "tour_teams_fixed": true, "tour_teams_unfixed": true,
 	"vote_next": true, "vote_all_done": true, "vote_saved": true, "vote_changed": true,
 	"player_saved": true, "players_saved": true, "players_imported": true, "levels_added": true, "level_added": true, "level_renamed": true, "level_moved": true, "level_deleted": true,
 	"round_saved": true, "round_kind_saved": true, "awards_saved": true, "award_deleted": true, "score_saved": true, "score_deleted": true, "import_done": true, "match_saved": true, "match_deleted": true, "match_cancelled": true,

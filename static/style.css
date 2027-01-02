@@ -931,3 +931,45 @@ a.chip.match:hover { color: var(--ink); border-color: var(--muted); }
 .aw-table th.num { white-space: normal; min-width: 3.5em; }
 .aw-short { margin: 8px 0 0; }
 .aw-days li a.d { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* RFC-009: tournaments */
+.tourlist li { display: flex; flex-direction: column; gap: 2px; }
+.tournote { white-space: pre-line; }
+.catchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.catchips .chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-size: .9rem; }
+.catchips .chip.on { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+.poolhead, h3.sub { font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin: 18px 0 8px; }
+.teamgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+.teamcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card-2); }
+.teamcard .tc-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.teamcard .tc-head strong { overflow-wrap: break-word; min-width: 0; }
+.teamcard ul { list-style: none; margin: 0; padding: 0; }
+.teamcard li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px dashed var(--line); }
+.teamcard li:first-child { border-top: 0; }
+.badge.lvl { min-width: 1.6em; text-align: center; }
+.badge.cap { border-color: var(--gold); color: var(--gold); font-size: .68rem; padding: 0 5px; }
+.inline-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.inline-row label { flex-direction: row; align-items: center; gap: 8px; }
+input.num-in { width: 5.5em; }
+input.lvl-in { width: 4.5em; text-transform: uppercase; }
+.tplayers select, .tteams select, .tteams input[type=text] { min-width: 8em; }
+.swapform { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* The live reveal: big, one column on a phone, for a screen recording. */
+.reveal .rv-head { text-align: center; margin: 8px 0 14px; }
+.reveal .rv-head h1 { margin: 4px 0; }
+.rv-now { text-align: center; min-height: 3.6em; margin: 8px 0 12px; }
+.rv-now strong { display: block; font-size: 1.6rem; color: var(--gold); margin-top: 4px; overflow-wrap: break-word; }
+.rv-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.rv-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px; }
+.btn.big { font-size: 1.1rem; padding: 14px 22px; }
+.rv-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.rv-team { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); transition: border-color .3s, box-shadow .3s; }
+.rv-team.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.rv-team h2 { font-size: 1rem; margin: 0 0 6px; }
+.rv-team ol { list-style: none; margin: 0; padding: 0; min-height: 1.5em; }
+.rv-team li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; font-weight: 600; }
+.rv-team li .badge, .teamcard li .badge { flex-shrink: 0; }
+.rv-team li.rv-new { animation: rvin .6s ease-out; }
+@keyframes rvin { from { opacity: 0; transform: translateY(-6px); background: var(--gold); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-team li.rv-new { animation: none; } }

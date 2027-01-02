@@ -413,3 +413,59 @@ CREATE TABLE IF NOT EXISTS short_links (
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (tally_id, path)
 );
+
+-- RFC-009: Turnamen internal. A tournament has categories; a category has its
+-- players (with a level for this tournament) and teams (a pair is a team of 2).
+CREATE TABLE IF NOT EXISTS tournaments (
+    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tally_id   uuid        NOT NULL REFERENCES tallies(id) ON DELETE CASCADE,
+    name       text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+    starts_on  date        NOT NULL,
+    ends_on    date        NOT NULL,
+    venue      text        NOT NULL DEFAULT '' CHECK (char_length(venue) <= 80),
+    note       text        NOT NULL DEFAULT '' CHECK (char_length(note) <= 1000),
+    created_by uuid        REFERENCES users(id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (ends_on >= starts_on)
+);
+CREATE INDEX IF NOT EXISTS tournaments_tally_idx ON tournaments (tally_id, starts_on DESC);
+CREATE TABLE IF NOT EXISTS tournament_categories (
+    id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tournament_id uuid        NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+    position      smallint    NOT NULL,
+    name          text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 40),
+    team_size     smallint    NOT NULL CHECK (team_size BETWEEN 2 AND 10), -- 2 = pairs
+    partai        smallint    NOT NULL CHECK (partai IN (1, 3, 5)),         -- per tie
+    quota         jsonb       NOT NULL DEFAULT '[]', -- [{"level":"A","n":1},...]; [] = no draw by level
+    pools         text[]      NOT NULL,
+    advance       smallint    NOT NULL DEFAULT 2 CHECK (advance BETWEEN 1 AND 4),
+    all_partai    boolean     NOT NULL DEFAULT true,
+    scoring       jsonb       NOT NULL DEFAULT '{"games":3,"game_target":21,"cap":30}',
+    kind          text        NOT NULL DEFAULT '' CHECK (kind IN ('', 'md', 'wd', 'xd', 'open')),
+    stage         text        NOT NULL DEFAULT 'setup' CHECK (stage IN ('setup', 'pools', 'knockout', 'done')),
+    drawn_at      timestamptz, -- the last team draw
+    teams_fixed   timestamptz, -- Tetapkan tim: teams can't change any more
+    CHECK (cardinality(pools) BETWEEN 1 AND 8)
+);
+CREATE INDEX IF NOT EXISTS tournament_categories_idx ON tournament_categories (tournament_id, position);
+CREATE TABLE IF NOT EXISTS tournament_teams (
+    id          uuid     PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id uuid     NOT NULL REFERENCES tournament_categories(id) ON DELETE CASCADE,
+    position    smallint NOT NULL,
+    name        text     NOT NULL DEFAULT '' CHECK (char_length(name) <= 40), -- '' = its players' names
+    pool        smallint NOT NULL DEFAULT 0,
+    seed        smallint,
+    captain_id  uuid     REFERENCES participants(id) ON DELETE SET NULL,
+    pool_rank   smallint,
+    tie_order   smallint,
+    result      text     CHECK (result IN ('champion', 'final', 'semi', 'quarter', 'knockout', 'pool'))
+);
+CREATE INDEX IF NOT EXISTS tournament_teams_idx ON tournament_teams (category_id, position);
+CREATE TABLE IF NOT EXISTS tournament_players (
+    category_id    uuid     NOT NULL REFERENCES tournament_categories(id) ON DELETE CASCADE,
+    participant_id uuid     NOT NULL REFERENCES participants(id), -- NO ACTION: a player in a tournament is kept (deleting the tally still cascades)
+    level          text     NOT NULL DEFAULT '' CHECK (char_length(level) <= 10),
+    team_id        uuid     REFERENCES tournament_teams(id) ON DELETE SET NULL,
+    draw_order     smallint, -- the live reveal's order, set by the draw
+    PRIMARY KEY (category_id, participant_id)
+);

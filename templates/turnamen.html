@@ -1,0 +1,22 @@
+{{define "title"}}{{.T "tour.page_title"}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}
+<div class="pagehead">
+  <h2 class="pagetitle">{{.T "tour.page_title"}}</h2>
+  {{if $d.IsAdmin}}<a class="btn primary" href="/t/{{$d.Tally.Slug}}/turnamen/new">{{.T "tour.new"}}</a>{{end}}
+</div>
+<p class="muted">{{.T "tour.page_lead"}}</p>
+{{if $d.List}}
+<section class="card">
+  <ul class="rows tourlist">
+    {{range $d.List}}<li>
+      <a href="/t/{{$d.Tally.Slug}}/turnamen/{{.ID}}"><strong>{{.Name}}</strong></a>
+      <span class="muted small">{{$.Date .StartsOn}}{{if ne .EndsOn .StartsOn}} – {{$.Date .EndsOn}}{{end}}{{with .Venue}} · {{.}}{{end}}</span>
+    </li>{{end}}
+  </ul>
+</section>
+{{else}}
+<section class="card"><p class="muted">{{.T "tour.none"}}{{if $d.IsAdmin}} {{.T "tour.none_admin"}}{{end}}</p></section>
+{{end}}
+{{end}}

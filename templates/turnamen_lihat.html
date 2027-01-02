@@ -1,0 +1,65 @@
+{{define "title"}}{{.Data.T.Name}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$t := $d.T}}{{$c := $d.Cat}}
+<p class="small"><a href="/t/{{$d.Tally.Slug}}/turnamen">&larr; {{.T "tour.page_title"}}</a></p>
+<div class="pagehead">
+  <h2 class="pagetitle">{{$t.Name}}</h2>
+  {{if $d.IsAdmin}}<span class="actions-inline">
+    <a class="btn small" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/edit">{{.T "common.edit"}}</a>
+    <a class="btn small" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/k/new">{{.T "tour.cat_new"}}</a>
+  </span>{{end}}
+</div>
+<p class="muted">{{$.Date $t.StartsOn}}{{if ne $t.EndsOn $t.StartsOn}} – {{$.Date $t.EndsOn}}{{end}}{{with $t.Venue}} · {{.}}{{end}}</p>
+{{with $t.Note}}<p class="tournote">{{.}}</p>{{end}}
+
+{{if gt (len $d.Cats) 1}}
+<nav class="catchips" aria-label="{{.T "tour.categories"}}">
+  {{range $d.Cats}}<a class="chip{{if eq .ID $c.ID}} on{{end}}" href="{{$d.CatPath .}}"{{if eq .ID $c.ID}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}
+</nav>
+{{end}}
+
+{{if not $c}}
+<section class="card"><p class="muted">{{.T "tour.no_categories"}}{{if $d.IsAdmin}} {{.T "tour.no_categories_admin"}}{{end}}</p>
+{{if $d.IsAdmin}}<p><a class="btn primary small" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/k/new">{{.T "tour.cat_new_pairs"}}</a> <a class="btn small" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/k/new?format=beregu">{{.T "tour.cat_new_teams"}}</a></p>{{end}}
+</section>
+{{else}}
+<section class="card">
+  <div class="cardhead">
+    <h2>{{$c.Name}}</h2>
+    {{if $c.Fixed}}<span class="badge gold">{{.T "tour.badge_fixed"}}</span>{{else}}<span class="badge">{{.T "tour.badge_setup"}}</span>{{end}}
+  </div>
+  <p class="muted small">{{template "catsummary" (dict "P" $ "C" $c)}}</p>
+  {{if $d.IsAdmin}}<p><a class="btn small primary" href="{{$d.SetupPath $c}}">{{.T "tour.setup"}}</a>{{if and $c.DrawnAt $c.Fixed}} <a class="btn small ghost" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/k/{{$c.ID}}/undi">{{.T "tour.replay"}}</a>{{end}}</p>{{end}}
+
+  {{if $c.Fixed}}
+    {{range $d.Pools}}{{if .Teams}}
+    {{if gt (len $d.Pools) 1}}<h3 class="poolhead">{{.Name}}</h3>{{end}}
+    <div class="teamgrid">
+      {{range .Teams}}{{template "teamcard" (dict "P" $ "T" .)}}{{end}}
+    </div>
+    {{end}}{{end}}
+    {{if and $c.DrawnAt (not $d.IsAdmin)}}<p><a class="btn small ghost" href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/k/{{$c.ID}}/undi">{{.T "tour.replay"}}</a></p>{{end}}
+  {{else}}
+    <p class="muted small">{{.T "tour.not_drawn" (len $d.Players)}}</p>
+    {{if $d.Players}}
+    <div class="tablewrap"><table class="board tplayers">
+      <thead><tr><th>{{.T "board.player"}}</th><th>{{.T "tour.level"}}</th></tr></thead>
+      <tbody>{{range $d.Players}}<tr><td>{{.Name}}</td><td>{{with .Level}}<span class="badge lvl">{{.}}</span>{{end}}</td></tr>{{end}}</tbody>
+    </table></div>
+    {{end}}
+  {{end}}
+</section>
+{{end}}
+
+{{with $d.ShareURL}}
+<section class="card">
+  <h2>{{$.T "share.title"}}</h2>
+  <div class="copyrow">
+    <input type="text" id="tourUrl" value="{{.}}" readonly aria-label="{{$.T "share.title"}}">
+    <button type="button" class="btn small" data-copy="#tourUrl" data-done="{{$.T "share.copied"}}">{{$.T "share.copy"}}</button>
+  </div>
+  <p class="muted small">{{$.T "tour.share_help"}} {{if eq $d.Tally.Visibility "private"}}{{$.T "visibility.private_help"}}{{else}}{{$.T "visibility.link_help"}}{{end}}</p>
+</section>
+{{end}}
+{{end}}

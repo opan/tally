@@ -1,0 +1,26 @@
+{{define "title"}}{{.T "tour.reveal_title"}} &middot; {{.Data.C.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<div class="reveal" data-reveal>
+  <p class="small"><a href="{{$d.Back}}">&larr; {{$d.C.Name}}</a></p>
+  <header class="rv-head">
+    <p class="eyebrow">{{$d.T.Name}}</p>
+    <h1>{{.T "tour.reveal_title"}}</h1>
+    <p class="muted">{{$d.C.Name}}{{if not $d.C.Fixed}} · {{.T "tour.reveal_not_fixed"}}{{end}}</p>
+  </header>
+  <div class="rv-now" aria-live="polite"><span class="rv-count" data-count>0 / {{len $d.Steps}}</span><strong data-now>&nbsp;</strong></div>
+  <div class="rv-controls">
+    <button type="button" class="btn primary big" data-next>{{.T "tour.reveal_next"}}</button>
+    <button type="button" class="btn ghost" data-all>{{.T "tour.reveal_all"}}</button>
+    <button type="button" class="btn ghost" data-reset>{{.T "tour.reveal_reset"}}</button>
+  </div>
+  <div class="rv-teams">
+    {{range $i, $tm := $d.Teams}}<div class="rv-team" data-team="{{$i}}"><h2>{{$tm.Display}}</h2><ol data-slots></ol></div>{{end}}
+  </div>
+  <ol class="rv-steps" data-steps hidden>
+    {{range $d.Steps}}<li data-team="{{.Team}}" data-level="{{.Level}}">{{.Name}}</li>{{end}}
+  </ol>
+  <noscript><div class="teamgrid">{{range $d.Teams}}{{template "teamcard" (dict "P" $ "T" .)}}{{end}}</div></noscript>
+</div>
+{{end}}
+{{define "scripts"}}<script src="/static/draw.js?v={{.AssetVer}}"></script>{{end}}

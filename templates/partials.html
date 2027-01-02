@@ -369,3 +369,14 @@
 </section>
 {{end}}
 {{end}}
+
+{{/* catsummary: dict P (page) C (*TCategory): "Beregu · 6 pemain · 3 partai · kuota A 1, B 3, C 2 · 2 grup" (RFC-009) */}}
+{{define "catsummary"}}{{$P := .P}}{{$c := .C}}{{if $c.Pairs}}{{$P.T "tour.format_pairs"}}{{else}}{{$P.T "tour.sum_teams" $c.TeamSize $c.Partai}}{{end}}{{with $c.QuotaString}} · {{$P.T "tour.sum_quota" .}}{{end}} · {{$P.T "tour.sum_pools" (len $c.Pools) $c.Advance}}{{with $c.Kind}} · {{$P.T (printf "tour.kind_%s" .)}}{{end}}{{end}}
+
+{{/* teamcard: dict P (page) T (TTeam): a team with its captain and players (RFC-009) */}}
+{{define "teamcard"}}{{$P := .P}}{{$t := .T}}
+<div class="teamcard">
+  <div class="tc-head"><strong>{{$t.Display}}</strong>{{with $t.Levels}}<span class="muted small">{{.}}</span>{{end}}</div>
+  <ul>{{range $t.Players}}<li><span>{{.Name}}{{if eq .ParticipantID $t.CaptainID}} <span class="badge cap" title="{{$P.T "tour.captain"}}">{{$P.T "tour.captain_short"}}</span>{{end}}</span>{{with .Level}}<span class="badge lvl">{{.}}</span>{{end}}</li>{{end}}</ul>
+</div>
+{{end}}

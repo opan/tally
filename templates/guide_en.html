@@ -344,6 +344,21 @@
     value, so you can see why someone is above someone else. For a play-day award, tap a play day's date to see
     that day's top 10. Everyone who can see the board can see the top 10.</p>
   {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "The Awards menu: each season award's winner and the next two places")}}
+  <h3 id="turnamen">Tournaments</h3>
+  <p>Admins create a tournament in the <em>Tournaments</em> menu (under <em>More</em> on a phone): a name, the date and
+    venue, then one or more <strong>categories</strong>. A <em>Pairs</em> category has teams of 2 playing one partai.
+    A <em>Teams</em> category has teams of several players, and each tie between two teams is several doubles partai,
+    as in the Thomas and Uber Cup.</p>
+  <p>In <strong>Players and teams</strong>, paste the players one name per line with the level after a comma
+    (<code>Jacque Oui, A</code>). Numbering and ✅ marks from a list in the group chat are ignored. A name on the player
+    list is that player; a new name is added as a guest. Set the number of teams, then name them and pick their
+    group.</p>
+  <p>When a category has a <strong>level quota</strong> (e.g. <code>A 1, B 3, C 2</code>), tally checks the players of
+    each level first, then <strong>Draw teams</strong> spreads them over the teams at random by the quota. The draw
+    page shows the result one name at a time, for a live stream; the result is stored from the moment of the draw.
+    Until the teams are fixed, admins can draw again or swap two players of the same level. After <strong>Fix
+    teams</strong>, the teams show on the tournament page for everyone who can see the tally, and each team's captain
+    can be picked.</p>
   <h3>Other admins</h3>
   <p>In <em>Settings → Admins</em>, type their username. They have to {{if .Aio}}log in to Tally{{else}}sign up{{end}}
     once first. Admins can manage players, seasons, and matches; only the owner can add or remove admins. The owner can also hand the tally to one of the admins with <strong>Make owner</strong>; the old owner stays on as an admin.</p>

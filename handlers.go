@@ -37,7 +37,7 @@ func limitBody(w http.ResponseWriter, r *http.Request, max int64) {
 	r.Body = http.MaxBytesReader(w, r.Body, max)
 }
 
-var pageNames = []string{"landing", "login", "register", "autherror", "panduan", "dashboard", "notfound", "tally", "players", "players_import", "periods", "period", "period_edit", "period_import", "settings", "play", "round", "match_edit", "poster", "player", "admin", "adminuser", "admintally", "adminday", "adminerror", "akun", "payments", "poll", "poll_edit", "poll_poster", "penghargaan", "penghargaan_award", "penghargaan_form"}
+var pageNames = []string{"landing", "login", "register", "autherror", "panduan", "dashboard", "notfound", "tally", "players", "players_import", "periods", "period", "period_edit", "period_import", "settings", "play", "round", "match_edit", "poster", "player", "admin", "adminuser", "admintally", "adminday", "adminerror", "akun", "payments", "poll", "poll_edit", "poll_poster", "penghargaan", "penghargaan_award", "penghargaan_form", "turnamen", "turnamen_form", "turnamen_kategori", "turnamen_lihat", "turnamen_atur", "turnamen_undi"}
 
 // pageExtras are additional template files a page needs.
 var pageExtras = map[string][]string{
@@ -49,6 +49,7 @@ var templateFuncs = template.FuncMap{
 	// formToken is a fresh one-time token for forms guarded by submitGuard.
 	"formToken": newToken,
 	"add1":      func(i int) int { return i + 1 },
+	"list":      func(v ...any) []any { return v },
 	"iso":       func(t time.Time) string { return t.Format(dateLayout) },
 	// dict builds the argument map for a sub-template: dict "k1" v1 "k2" v2.
 	"dict": func(kv ...any) (map[string]any, error) {

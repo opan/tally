@@ -1,0 +1,30 @@
+{{define "title"}}{{if .Data.Editing}}{{.T "tour.edit_title"}}{{else}}{{.T "tour.new_title"}}{{end}} &middot; {{.Data.Tally.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$t := $d.T}}
+<p class="small"><a href="{{$d.Cancel}}">&larr; {{if $d.Editing}}{{$t.Name}}{{else}}{{.T "tour.page_title"}}{{end}}</a></p>
+<h2 class="pagetitle">{{if $d.Editing}}{{.T "tour.edit_title"}}{{else}}{{.T "tour.new_title"}}{{end}}</h2>
+<form method="post" action="{{$d.Action}}" class="card stack">
+  {{if not $d.Editing}}<input type="hidden" name="form_token" value="{{formToken}}">{{end}}
+  <label>{{.T "tour.f_name"}}
+    <input type="text" name="name" value="{{$t.Name}}" maxlength="60" required placeholder="{{.T "tour.f_name_placeholder"}}">
+  </label>
+  <div class="row2">
+    <label>{{.T "tour.f_starts"}}<input type="date" name="starts_on" value="{{iso $t.StartsOn}}" required></label>
+    <label>{{.T "tour.f_ends"}} <span class="muted hint">{{.T "common.optional"}}</span><input type="date" name="ends_on" value="{{if ne $t.EndsOn $t.StartsOn}}{{iso $t.EndsOn}}{{end}}"></label>
+  </div>
+  <label>{{.T "tour.f_venue"}} <span class="muted hint">{{.T "common.optional"}}</span>
+    <input type="text" name="venue" value="{{$t.Venue}}" maxlength="80">
+  </label>
+  <label>{{.T "tour.f_note"}} <span class="muted hint">{{.T "common.optional"}}</span>
+    <textarea name="note" rows="3" maxlength="1000">{{$t.Note}}</textarea>
+  </label>
+  <div class="actions"><button type="submit" class="btn primary">{{.T "common.save"}}</button> <a class="btn ghost" href="{{$d.Cancel}}">{{.T "common.cancel"}}</a></div>
+</form>
+{{if $d.Editing}}
+<form method="post" action="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}/delete" class="card" data-confirm="{{.T "tour.delete_confirm" $t.Name}}">
+  <p class="muted small">{{.T "tour.delete_help"}}</p>
+  <button type="submit" class="btn small danger">{{.T "tour.delete"}}</button>
+</form>
+{{end}}
+{{end}}
