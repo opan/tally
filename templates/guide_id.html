@@ -345,6 +345,20 @@
     nilai tiap penentu kalau seri, jadi terlihat kenapa seseorang ada di atas yang lain. Untuk penghargaan mabar,
     ketuk tanggal mabar untuk melihat 10 besar hari itu. Semua yang bisa melihat papan bisa melihat 10 besar.</p>
   {{template "gimg" (dict "P" $P "N" "penghargaan" "Alt" "Menu Penghargaan: pemenang tiap penghargaan musim dan dua peringkat berikutnya")}}
+  <h3 id="turnamen">Turnamen</h3>
+  <p>Admin membuat turnamen di menu <em>Turnamen</em> (di ponsel ada di <em>Lainnya</em>): nama, tanggal dan tempat,
+    lalu satu atau beberapa <strong>kategori</strong>. Kategori <em>Pasangan</em> berisi tim 2 orang yang main satu
+    partai. Kategori <em>Beregu</em> berisi tim beberapa orang, dan tiap pertemuan antar tim terdiri dari beberapa
+    partai ganda, seperti Thomas dan Uber Cup.</p>
+  <p>Di <strong>Atur pemain dan tim</strong>, tempel daftar pemain satu nama per baris dengan levelnya setelah koma
+    (<code>Jacque Oui, A</code>). Nomor urut dan tanda ✅ dari daftar di grup diabaikan. Nama yang sudah ada di daftar
+    pemain dipakai; nama baru ditambahkan sebagai tamu. Isi jumlah tim, lalu beri nama tim dan pilih grupnya.</p>
+  <p>Kalau kategori punya <strong>kuota level</strong> (mis. <code>A 1, B 3, C 2</code>), tally mengecek jumlah
+    pemain tiap level dulu, lalu <strong>Undi tim</strong> membagi pemain ke tim secara acak sesuai kuota. Halaman
+    undian menampilkan hasilnya satu nama demi satu nama, cocok untuk siaran langsung; hasilnya sudah tersimpan sejak
+    diundi. Sebelum ditetapkan, admin bisa undi ulang atau menukar dua pemain dengan level yang sama. Setelah
+    <strong>Tetapkan tim</strong>, tim tampil di halaman turnamen untuk semua yang bisa melihat tally, dan kapten
+    tiap tim bisa dipilih.</p>
   <h3>Admin lain</h3>
   <p>Di <em>Setelan → Admin</em>, tulis nama penggunanya. Orang itu harus {{if .Aio}}masuk ke Tally{{else}}daftar{{end}}
     sekali dulu. Admin bisa mengelola pemain, musim, dan pertandingan; hanya pemilik yang bisa menambah atau menghapus admin. Pemilik juga bisa menyerahkan tally ke salah satu admin lewat <strong>Jadikan pemilik</strong>; pemilik lama tetap jadi admin.</p>

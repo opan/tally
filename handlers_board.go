@@ -29,6 +29,16 @@ func (a *App) handleTally(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// RFC-009 §3.10: a tally made for a tournament, with no season, opens it.
+	if r.URL.RawQuery == "" {
+		if only, err := a.store.TournamentOnlyTally(r.Context(), tc.Tally.ID); err != nil {
+			internalError(w, "tournament-only tally", err)
+			return
+		} else if only {
+			http.Redirect(w, r, tallyPath(tc.Tally, "/turnamen"), http.StatusFound)
+			return
+		}
+	}
 	vm, ok := a.loadBoard(w, r, tc)
 	if !ok {
 		return

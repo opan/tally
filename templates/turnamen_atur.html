@@ -1,0 +1,113 @@
+{{define "title"}}{{.T "tour.setup"}} &middot; {{.Data.C.Name}} &mdash; {{.T "app.name"}}{{end}}
+{{define "content"}}
+{{template "tallyhead" .}}
+{{$d := .Data}}{{$t := $d.T}}{{$c := $d.C}}{{$base := printf "/t/%s/turnamen/%s/k/%s" $d.Tally.Slug $t.ID $c.ID}}
+<p class="small"><a href="/t/{{$d.Tally.Slug}}/turnamen/{{$t.ID}}?k={{$c.ID}}">&larr; {{$t.Name}}</a></p>
+<div class="pagehead">
+  <h2 class="pagetitle">{{$c.Name}}</h2>
+  <span class="actions-inline"><a class="btn small" href="{{$base}}/edit">{{.T "tour.cat_edit"}}</a></span>
+</div>
+<p class="muted">{{template "catsummary" (dict "P" $ "C" $c)}}</p>
+<datalist id="levels">{{range $d.Levels}}<option value="{{.}}">{{end}}</datalist>
+
+{{if $c.Fixed}}
+<div class="alert ok">{{.T "tour.fixed_help"}}</div>
+{{end}}
+
+<section class="card" id="pemain">
+  <div class="cardhead"><h2>{{.T "tour.players_title"}}</h2><span class="badge">{{len $d.Players}}</span></div>
+  {{if not $c.Fixed}}
+  <form method="post" action="{{$base}}/pemain" class="stack">
+    <label>{{.T "tour.add_players"}}
+      <textarea name="names" rows="5" placeholder="{{.T "tour.add_players_placeholder"}}">{{$d.Paste}}</textarea>
+      <span class="hint muted">{{.T "tour.add_players_help"}}</span>
+    </label>
+    <div class="row2">
+      <label>{{.T "tour.default_level"}} <span class="muted hint">{{.T "common.optional"}}</span><input type="text" name="level" list="levels" maxlength="10" value="{{$d.PasteLevel}}"></label>
+      <div><button type="submit" class="btn primary">{{.T "tour.add"}}</button></div>
+    </div>
+  </form>
+  {{end}}
+  {{if $d.Players}}
+  <form method="post" action="{{$base}}/pemain/simpan">
+    <div class="tablewrap"><table class="board tplayers">
+      <thead><tr><th>{{.T "board.player"}}</th><th>{{.T "tour.level"}}</th><th>{{.T "tour.team"}}</th>{{if not $c.Fixed}}<th class="num">{{.T "tour.remove"}}</th>{{end}}</tr></thead>
+      <tbody>{{range $d.Players}}<tr>
+        <td>{{.Name}}<input type="hidden" name="pid" value="{{.ParticipantID}}"></td>
+        <td>{{if $c.Fixed}}<span class="badge lvl">{{.Level}}</span>{{else}}<input type="text" class="lvl-in" name="level_{{.ParticipantID}}" value="{{.Level}}" list="levels" maxlength="10" aria-label="{{$.T "tour.level"}}">{{end}}</td>
+        <td>{{if $c.Fixed}}{{$tid := .TeamID}}{{range $d.Teams}}{{if eq .ID $tid}}{{.Display}}{{end}}{{end}}{{else}}
+          <select name="team_{{.ParticipantID}}" aria-label="{{$.T "tour.team"}}"><option value="">&ndash;</option>{{$tid := .TeamID}}{{range $d.Teams}}<option value="{{.ID}}"{{if eq .ID $tid}} selected{{end}}>{{.Display}}</option>{{end}}</select>{{end}}</td>
+        {{if not $c.Fixed}}<td class="num"><input type="checkbox" name="remove_{{.ParticipantID}}" value="1" aria-label="{{$.T "tour.remove"}} {{.Name}}"></td>{{end}}
+      </tr>{{end}}</tbody>
+    </table></div>
+    {{if not $c.Fixed}}<p><button type="submit" class="btn">{{.T "tour.save_players"}}</button></p>{{end}}
+  </form>
+  {{else}}<p class="muted small">{{.T "tour.no_players"}}</p>{{end}}
+</section>
+
+<section class="card" id="tim">
+  <div class="cardhead"><h2>{{.T "tour.teams_title"}}</h2><span class="badge">{{len $d.Teams}}</span></div>
+  {{if not $c.Fixed}}
+  <form method="post" action="{{$base}}/tim/jumlah" class="inline-row">
+    <label>{{.T "tour.team_count"}} <input type="number" name="teams" min="0" max="64" inputmode="numeric" value="{{len $d.Teams}}" class="num-in"></label>
+    <button type="submit" class="btn small">{{.T "common.save"}}</button>
+  </form>
+  <p class="muted small">{{.T "tour.team_count_help" $c.TeamSize}}</p>
+  {{end}}
+
+  {{if $c.Quota}}
+  <h3 class="sub">{{.T "tour.draw_title"}}</h3>
+  {{if $d.Problems}}
+  <div class="alert warn"><p>{{.T "tour.quota_off"}}</p><ul>{{range $d.Problems}}<li>{{if .Need}}{{$.T "tour.quota_level" .Level .Have .Need}}{{else}}{{$.T "tour.quota_extra" .Level .Have}}{{end}}</li>{{end}}</ul></div>
+  {{else if $d.Teams}}<p class="muted small">{{.T "tour.quota_ok" (len $d.Teams) $c.QuotaString}}</p>{{end}}
+  {{if not $c.Fixed}}
+  <form method="post" action="{{$base}}/undi" class="inline"{{if $c.DrawnAt}} data-confirm="{{.T "tour.redraw_confirm"}}"{{end}}>
+    <input type="hidden" name="form_token" value="{{formToken}}">
+    <button type="submit" class="btn primary"{{if or $d.Problems (not $d.Teams)}} disabled{{end}}>{{if $c.DrawnAt}}{{.T "tour.redraw"}}{{else}}{{.T "tour.draw"}}{{end}}</button>
+  </form>
+  {{end}}
+  {{if $c.DrawnAt}} <a class="btn ghost" href="{{$base}}/undi">{{.T "tour.reveal_open"}}</a>{{end}}
+  <p class="muted small">{{.T "tour.draw_help"}}</p>
+  {{end}}
+
+  {{if $d.Teams}}
+  <form method="post" action="{{$base}}/tim">
+    <div class="tablewrap"><table class="board tteams">
+      <thead><tr><th>#</th><th>{{.T "tour.team_name"}}</th>{{if gt (len $c.Pools) 1}}<th>{{.T "tour.pool"}}</th>{{end}}<th>{{.T "tour.captain"}}</th></tr></thead>
+      <tbody>{{range $i, $tm := $d.Teams}}<tr>
+        <td class="rank">{{add1 $i}}<input type="hidden" name="tid" value="{{$tm.ID}}"></td>
+        <td><input type="text" name="name_{{$tm.ID}}" value="{{$tm.Name}}" maxlength="40" placeholder="{{$.T "tour.team_n" (add1 $i)}}" aria-label="{{$.T "tour.team_name"}}"></td>
+        {{if gt (len $c.Pools) 1}}<td><select name="pool_{{$tm.ID}}" aria-label="{{$.T "tour.pool"}}">{{range $pi, $pn := $c.Pools}}<option value="{{$pi}}"{{if eq $pi $tm.Pool}} selected{{end}}>{{$pn}}</option>{{end}}</select></td>{{end}}
+        <td><select name="captain_{{$tm.ID}}" aria-label="{{$.T "tour.captain"}}"><option value="">&ndash;</option>{{range $tm.Players}}<option value="{{.ParticipantID}}"{{if eq .ParticipantID $tm.CaptainID}} selected{{end}}>{{.Name}}</option>{{end}}</select></td>
+      </tr>{{end}}</tbody>
+    </table></div>
+    <p><button type="submit" class="btn">{{.T "tour.save_teams"}}</button></p>
+  </form>
+
+  <div class="teamgrid">{{range $d.Teams}}{{template "teamcard" (dict "P" $ "T" .)}}{{end}}</div>
+
+  {{if and (not $c.Fixed) $d.Players}}
+  <form method="post" action="{{$base}}/tukar" class="stack swapform">
+    <h3 class="sub">{{.T "tour.swap_title"}}</h3>
+    <div class="row2">
+      <label>{{.T "tour.swap_a"}}<select name="a">{{range $d.Players}}{{if .TeamID}}<option value="{{.ParticipantID}}">{{.Level}} · {{.Name}}</option>{{end}}{{end}}</select></label>
+      <label>{{.T "tour.swap_b"}}<select name="b">{{range $d.Players}}{{if .TeamID}}<option value="{{.ParticipantID}}">{{.Level}} · {{.Name}}</option>{{end}}{{end}}</select></label>
+    </div>
+    <p class="muted small">{{.T "tour.swap_help"}}</p>
+    <div><button type="submit" class="btn small">{{.T "tour.swap"}}</button></div>
+  </form>
+  {{end}}
+  {{end}}
+</section>
+
+<section class="card">
+  <div class="cardhead"><h2>{{.T "tour.fix_title"}}</h2></div>
+  {{if $c.Fixed}}
+  <p class="muted small">{{.T "tour.unfix_help"}}</p>
+  <form method="post" action="{{$base}}/tetapkan" data-confirm="{{.T "tour.unfix_confirm"}}"><input type="hidden" name="fix" value="0"><button type="submit" class="btn small danger">{{.T "tour.unfix"}}</button></form>
+  {{else}}
+  <p class="muted small">{{if $d.Full}}{{.T "tour.fix_help"}}{{else}}{{.T "tour.fix_not_ready" $c.TeamSize $d.Unassigned}}{{end}}</p>
+  <form method="post" action="{{$base}}/tetapkan" data-confirm="{{.T "tour.fix_confirm"}}"><input type="hidden" name="fix" value="1"><button type="submit" class="btn primary"{{if not $d.Full}} disabled{{end}}>{{.T "tour.fix"}}</button></form>
+  {{end}}
+</section>
+{{end}}
