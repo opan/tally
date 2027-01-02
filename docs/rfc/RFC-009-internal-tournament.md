@@ -30,7 +30,14 @@ day, and everyone follows one link.
 2. **Scoring:** best of 3 games to 21, rally point, deuce to 30 (win by two, 30 wins at 29–29).
 3. **Entrants:** players from the tally's list, or a new name typed in, which is added to the list
    as a guest (RFC-006 `membership = 'guest'`).
-4. **Timing:** needed in 2 to 4 weeks, so it ships in three PRs (§10), each usable on its own.
+4. **Timing:** the first tournament on tally has its draw on **9 January 2027** and is played on
+   **17 January 2027**, so the draw ships first (§10), and scores and the knockout follow.
+5. **The draw happens in tally** (pairs and groups), in front of everyone, with the public page
+   showing the result.
+
+The first club to use it signs players up alone by level (A, B, C), draws pairs, then plays groups
+of 3 pairs. What the pair rule is and how many go through from a group are still to be confirmed
+with its organizer (§7), so both are settings, not fixed rules.
 
 ## 3. How it works
 
@@ -55,6 +62,25 @@ day, and everyone follows one link.
 - A player can be in several categories, but only once per category.
 - An admin can mark entries as **seeds** (1, 2, 3, ...). Seeds are spread over the groups.
 - Entries can be added, removed or edited until the category's draw is made.
+
+### 3.2a Drawing the pairs (optional)
+
+For a doubles category whose players sign up alone, the admin chooses **Pasangan diundi** (pairs
+drawn) instead of entering pairs.
+
+- The admin adds **players**, not pairs, each with a **level** for this category (A, B, C ...; it
+  starts from the player's RFC-006 level when set, and can be changed here without touching the
+  player).
+- The admin sets the **pair rule**: a list of level combinations and how many of each, e.g.
+  *A + C × 8, B + C × 8, B + B × 8*. Tally checks the rule uses every player exactly once and says
+  what doesn't add up ("Level C: 16 pemain, aturan memakai 16").
+- A shortcut fills the rule: **Kuat dengan lemah** (the strongest level with the weakest, then
+  inwards), or **Sesama level** (same level together).
+- **Undi pasangan**: tally draws at random within the rule. As with groups, the admin sees the
+  pairs first, can **Undi ulang** or swap two players, and **Tetapkan pasangan** fixes them. The
+  pairs then are ordinary entries, and the group draw (§3.3) follows.
+- The draw is shown as it happens on the public page (*Peserta* tab), so people watching the
+  draw on a phone see the same result.
 
 ### 3.3 Group draw and round robin
 
@@ -187,6 +213,16 @@ CREATE TABLE IF NOT EXISTS tournament_entry_players (
     UNIQUE (category_id, participant_id) -- once per category
 );
 
+-- Pasangan diundi (§3.2a): the players and their level before the pairs are drawn.
+CREATE TABLE IF NOT EXISTS tournament_pool (
+    category_id    uuid NOT NULL REFERENCES tournament_categories(id) ON DELETE CASCADE,
+    participant_id uuid NOT NULL REFERENCES participants(id) ON DELETE RESTRICT,
+    level          text NOT NULL CHECK (char_length(level) BETWEEN 1 AND 10),
+    PRIMARY KEY (category_id, participant_id)
+);
+-- tournament_categories also gets: pair_draw boolean NOT NULL DEFAULT false,
+--                                  pair_rule jsonb   NOT NULL DEFAULT '[]' -- [{"a":"A","b":"C","n":8}, ...]
+
 CREATE TABLE IF NOT EXISTS tournament_matches (
     id          uuid     PRIMARY KEY DEFAULT gen_random_uuid(),
     category_id uuid     NOT NULL REFERENCES tournament_categories(id) ON DELETE CASCADE,
@@ -245,6 +281,19 @@ Defaults are in bold; the build follows them unless changed.
 5. **Player pages:** **nothing in PR 1–3**; the "Turnamen: juara 1×" line comes with RFC-007's
    achievements wall. Or add the line now.
 
+### 7.1 For the first club's organizer
+
+Asked through opan; each has a setting, so the build doesn't wait on them.
+
+1. **How are pairs made?** Drawn across levels (which combinations, how many each), or chosen by
+   the organizer?
+2. **"Super Team":** pairs playing as pairs, or teams of several pairs playing team ties? Team ties
+   are a different format (a tie of several *partai*); if that's it, this RFC needs a team stage
+   before PR 2.
+3. **How many go through** from each group of 3: the winner only (8 groups → quarterfinals) or the
+   top two (→ round of 16)?
+4. **Scoring:** best of 3 to 21 for every match, or one game for the groups to save time?
+
 ## 8. Risks
 
 - **Scoring on a phone at the venue.** The score form is one match per screen, three pairs of
@@ -270,12 +319,17 @@ Defaults are in bold; the build follows them unless changed.
 
 ## 10. Plan
 
-- [ ] This RFC, with opan's answers to §7.
-- [ ] **PR 1, setup:** tables, the Turnamen menu and list, tournament and category forms, entries
-  with seeds and new guest players, the public page with the *Peserta* tab, tournament-only home
-  (§3.8), guide section, tests.
-- [ ] **PR 2, groups:** draw, redraw and move, start, round-robin matches, the score form with
-  `ValidGame`, W.O. and retired, standings with §3.5, tie ordering, *Grup* and *Jadwal* tabs, the
-  30 s refresh, audit, metrics.
-- [ ] **PR 3, knockout:** make the bracket from the groups with byes and spread, swap, start,
-  winners moving on, corrections, results per entry, *Bagan* tab, champion poster, share card.
+Dates are for the first tournament (draw 9 January, play 17 January 2027).
+
+- [ ] This RFC, with opan's answers to §7 (and §7.1 from the organizer).
+- [ ] **PR 1, setup and draw, live by 7 January:** tables, the Turnamen menu and list, tournament
+  and category forms, entries with seeds and new guest players, *Pasangan diundi* with levels and
+  the pair rule (§3.2a), the group draw (§3.3) with redraw, move and fix, the public page with
+  *Peserta* and *Grup* (groups only, no scores yet), tournament-only home (§3.8), guide, tests.
+  A day spare for the organizer to try it before the draw.
+- [ ] **PR 2, groups, live by 13 January:** round-robin matches, the score form with `ValidGame`,
+  W.O. and retired, standings with §3.5, tie ordering, *Jadwal* tab, the 30 s refresh, audit,
+  metrics.
+- [ ] **PR 3, knockout, live by 15 January:** make the bracket from the groups with byes and
+  spread, swap, start, winners moving on, corrections, results per entry, *Bagan* tab, champion
+  poster, share card. 16 January for a dry run with the organizer.
