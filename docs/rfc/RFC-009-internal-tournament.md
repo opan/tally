@@ -1,6 +1,6 @@
 # RFC-009: Turnamen internal (teams or pairs, groups then knockout)
 
-- **Status:** Draft
+- **Status:** Accepted (opan, 2027-01-02, PR #69)
 - **Author:** opan
 - **Created:** 2027-01-02
 - **Scope:** every tally, both login modes
@@ -357,7 +357,7 @@ Defaults are in bold; the build follows them unless changed.
 
 Dates are for the first tournament (draw 9 January, play 17 January 2027).
 
-- [ ] This RFC, with opan's answers to §7 (and §7.1 from the organizer).
+- [x] This RFC (#69), §7 defaults accepted 2027-01-02; §7.1 waits for the organizer.
 - [ ] **PR 1, setup and draw, live by 7 January:** tables, the Turnamen menu and list, tournament
   and category forms, players with levels (new guests), teams with names, pools and captains, the
   team draw with quota check, live reveal, redraw, swap and fix, the public page with *Tim*,

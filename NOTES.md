@@ -129,7 +129,7 @@ given round. Movement arrow = rank after round N vs rank after round N‑1.
 | LINKS | Short links: `/s/{code}` for tally pages, used by every share box (board, polls, awards) and a new share card on the award page | [RFC-013](docs/rfc/RFC-013-short-links.md) accepted 2026-12-15 (#57); built and merged 2026-12-17 (#58) |
 | POSTERPREVIEW | Award poster preview for admins while *Sementara*, stamped SEMENTARA (changes RFC-011 §5.4) | [RFC-014](docs/rfc/RFC-014-award-poster-preview.md) accepted 2026-12-29 (#62); built and merged 2026-12-29 (#63) |
 | BREAKDOWN | Award breakdown: top 10 table with tie-break values on the award page, and one page per play day for mabar awards; top 10 stored when fixed | [RFC-015](docs/rfc/RFC-015-award-breakdown.md) accepted 2026-12-30 (#65) |
-| TOURNAMENT | Turnamen internal: teams (Thomas/Uber Cup style) or pairs, players with levels, a live team draw with level quotas, pools with round-robin ties of doubles partai, line-ups, standings, knockout, public live page | [RFC-009](docs/rfc/RFC-009-internal-tournament.md) draft 2027-01-02 |
+| TOURNAMENT | Turnamen internal: teams (Thomas/Uber Cup style) or pairs, players with levels, a live team draw with level quotas, pools with round-robin ties of doubles partai, line-ups, standings, knockout, public live page | [RFC-009](docs/rfc/RFC-009-internal-tournament.md) accepted 2027-01-02 (#69) |
 
 ## P1 notes (2026-10-13)
 
